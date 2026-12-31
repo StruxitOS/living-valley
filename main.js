@@ -22,8 +22,7 @@
     scene.fog = new THREE.Fog(0xe3c9a0, 90, 540);
     camera = K.camera = new THREE.PerspectiveCamera(72, 1, 0.1, 3200);
 
-    // late afternoon sun low in the west-south-west: long shadows toward the east
-    sunDir = new THREE.Vector3(-0.85, 0.36, 0.38).normalize();
+    sunDir = K.sunDir;
     K.lights = {};
     K.lights.hemi = new THREE.HemisphereLight(0xffe9c8, 0x7a6448, 0.85);
     scene.add(K.lights.hemi);
@@ -35,13 +34,7 @@
     K.lights.interior = new THREE.PointLight(0xffd9a8, 0, 24); K.lights.interior.position.set(-62, 4.2, 4); scene.add(K.lights.interior);
     K.lights.ghost = new THREE.PointLight(0xffe2b0, 0, 16); K.lights.ghost.position.set(-65.5, 2.4, 4); scene.add(K.lights.ghost);
 
-    // sky
-    var sky = K.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 24, 12), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sunDir } },
-      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vP; uniform vec3 sun; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 top = vec3(0.42, 0.60, 0.82); vec3 hor = vec3(0.93, 0.80, 0.60); vec3 c = mix(hor, top, pow(h, 0.55)); float s = max(dot(normalize(vP), normalize(sun)), 0.0); c += vec3(1.0, 0.75, 0.45) * pow(s, 14.0) * 0.32 + vec3(1.0, 0.95, 0.8) * pow(s, 700.0) * 1.2; gl_FragColor = vec4(c, 1.0); }'
-    }));
-    sky.renderOrder = -1; scene.add(sky);
+    K.Sky.init(scene, useShadows);
 
     K.buildTerrain(scene);
     K.buildWorld();
@@ -49,7 +42,9 @@
     K.buildWarden();
     K.Guide.init();
     K.HUD.init();
+    K.Stats.init(); K.QTE.init(); K.Inventory.init();
     K.buildInteractions();
+    K.buildMissionWorld();
     K.initInput(canvas);
     K.player.reset();
     onResize();
@@ -60,7 +55,27 @@
     if (rv === 'audio' || rv === 'visual' || rv === 'both') {
       var inp = document.querySelector('input[name=rv][value=' + rv + ']'); if (inp) inp.checked = true;
     }
-    K.qs('startBtn').onclick = startGame;
+    K.qs('startBtn').onclick = function () {
+      if (K.Save.peek() && !confirm('Start a new game? Your saved progress will be replaced the next time the game saves.')) return;
+      startGame(false);
+    };
+    var sv = K.Save.peek();
+    if (sv) { K.qs('contBtn').style.display = 'inline-block'; K.qs('contInfo').textContent = 'Saved game found: ' + K.Save.summary(sv); K.qs('startBtn').className = 'secondary'; K.qs('startBtn').textContent = 'New game'; }
+    K.qs('contBtn').onclick = function () { startGame(true); };
+    K.qs('saveBtn').onclick = function () { K.Save.save(false); };
+    K.qs('exportBtn').onclick = function () {
+      K.qs('notesText').value = K.Save.exportCode(); K.qs('pause').classList.remove('show'); K.qs('notesPanel').classList.add('show');
+      K.qs('notesText').select();
+    };
+    K.qs('importBtn').onclick = function () {
+      var c = prompt('Paste a save code here:'); if (!c) return;
+      if (K.Save.importCode(c)) { alert('Save code accepted. The game will reload and offer Continue.'); location.reload(); }
+      else alert('That code could not be read. Make sure you copied all of it.');
+    };
+    K.qs('btnJump').addEventListener('touchstart', function (e) { K.touchMode = true; K.player.jumpReq = true; e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    K.qs('btnBag').addEventListener('touchstart', function (e) { K.touchMode = true; K.Inventory.toggle(); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) K.Save.save(true); });
+    window.addEventListener('pagehide', function () { K.Save.save(true); });
     K.qs('resumeBtn').onclick = function () { K.togglePause(false); };
     K.qs('notesBtn').onclick = function () { K.qs('notesText').value = K.Log.dump(); K.qs('pause').classList.remove('show'); K.qs('notesPanel').classList.add('show'); };
     K.qs('closeNotes').onclick = function () { K.qs('notesPanel').classList.remove('show'); K.qs('pause').classList.add('show'); };
@@ -71,22 +86,26 @@
     };
     K.qs('restartBtn').onclick = function () { location.reload(); };
     if (K.params.get('guide') === '0') K.qs('guideChk').checked = false;
-    if (K.params.get('autostart')) startGame();
+    if (K.params.get('autostart')) startGame(K.params.get('autostart') === 'continue');
 
     requestAnimationFrame(frame);
   }
 
-  function startGame() {
+  function startGame(cont) {
     var sel = document.querySelector('input[name=rv]:checked');
     K.returnVariant = sel ? sel.value : 'audio';
     K.Guide.on = K.params.get('guide') === '0' ? false : K.qs('guideChk').checked;
     K.Log.reset(); K.Log.meta.returnVariant = K.returnVariant; K.Log.meta.guide = K.Guide.on ? 'on' : 'off';
     K.Audio.init();
+    var snap = cont ? K.Save.peek() : null;
+    if (!cont) K.Save.clear();
+    if (snap) K.Save.apply(snap);
     if (K.Audio.ctx && K.Audio.ctx.state === 'suspended') K.Audio.ctx.resume();
     K.started = true; K.paused = false;
     K.qs('start').classList.remove('show');
     K.lockPointer();
-    K.Log.event('session_start');
+    K.Log.event('session_start', snap ? 'continued' : 'new');
+    K.Stats.paint(); K.Inventory.checkSide(); K.Guide.update();
   }
 
   K.lockPointer = function () {
@@ -122,13 +141,17 @@
     K.Guide.update();
     K.updateWater(dt);
     K.updateHook(dt, time);
+    K.Stats.update(dt);
+    K.QTE.update(dt);
+    K.Sky.update(dt, camera);
+    K.updateTimeOfDay(dt, now);
 
     // interior lighting: dim inside the facility until it is powered
     var inFac = (P.x > -69.8 && P.x < -54.3 && P.z > -3.8 && P.z < 11.8) ? 1 : 0;
     inside += (inFac - inside) * (1 - Math.pow(0.02, dt));
     var power = K.facilityPower;
-    K.lights.hemi.intensity = K.lerp(0.85, 0.26 + 0.35 * power, inside);
-    K.lights.dir.intensity = K.lerp(1.15, 0.05, inside);
+    K.lights.hemi.intensity = K.lerp(K.Sky.hemiI, 0.26 + 0.35 * power, inside);
+    K.lights.dir.intensity = K.lerp(K.Sky.dirI, 0.05, inside);
     K.lights.interior.intensity = inside * (0.3 + 1.0 * power);
     if (K.panelFlicker) K.refs.panelMat.color.setRGB(Math.random() < 0.12 ? 0.3 : 0.1, Math.random() < 0.12 ? 0.9 : 0.14, Math.random() < 0.12 ? 0.8 : 0.15);
 
@@ -143,16 +166,23 @@
       wn = K.clamp(1 - Math.hypot(P.x - nx, P.z - nz) / 30, 0, 1);
     }
     var wl = K.clamp(1 - K.dist(P.x, P.z, -8, 15) / 20, 0, 1);
-    K.Audio.update(dt, { insideFactor: inside, waterNear: wn, wellNear: wl, wellOutput: S.wellOutput, muted: K.muteAmbient });
+    K.Audio.update(dt, { insideFactor: inside, night: K.Sky.night, rain: K.Sky.rain, wind: K.Sky.windBoost(), waterNear: wn, wellNear: wl, wellOutput: S.wellOutput, muted: K.muteAmbient });
   }
+
+  var autoT = 0, sideT = 0;
+  K.updateTimeOfDay = function (dt) {
+    autoT += dt; sideT += dt;
+    if (autoT > 30) { autoT = 0; if (!K.S.busy && !K.Stats.down) K.Save.save(true); }
+    if (sideT > 2) { sideT = 0; K.Inventory.checkSide(); }
+  };
 
   function frame() {
     requestAnimationFrame(frame);
     var now = performance.now();
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (K.started && !K.paused) { time += dt; update(dt, now); }
+    if (K.started && !K.paused && !K.invOpen) { time += dt; update(dt, now); }
     K.updateCamera(camera, time);
-    K.sky.position.copy(camera.position);
+    if (!K.started || K.paused || K.invOpen) K.Sky.update(0, camera);
     K.HUD.update(camera);
     renderer.render(scene, camera);
   }
@@ -164,6 +194,10 @@
     giveKnowledge: function () { K.S.knowledge = true; K.S.returnDone = true; },
     finishReturn: function () { K.Return.t = K.Return.total; },
     giveParts: function () { K.S.parts.valve = K.S.parts.seal = K.S.parts.coupling = true; K.S.valveSource = K.S.valveSource || 'ruin'; },
+    stats: function () { return K.Stats; }, sky: function () { return K.Sky; },
+    giveMats: function () { ['charcoal', 'sand', 'gravel', 'cloth'].forEach(function (k) { K.S.inv[k] = 1; }); },
+    xp: function (n) { K.Stats.award(n); },
+    time: function (t) { K.Sky.t = t; }, weather: function (w) { K.Sky.setWeather(w); },
     state: function () { return JSON.parse(JSON.stringify(K.S)); },
     log: function () { return K.Log.dump(); }
   };

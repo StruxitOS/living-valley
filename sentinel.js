@@ -45,7 +45,7 @@
       var kx = (P.x - W.x) / (pd || 1), kz = (P.z - W.z) / (pd || 1);
       for (var s = 0; s < 12; s++) { var nx = P.x + kx * 0.25, nz = P.z + kz * 0.25; if (K.blocked(nx, nz, 0.4)) break; P.x = nx; P.z = nz; }
       K.Audio.thud(); K.shake = 0.15; K.HUD.toast('The Warden pulses. You are thrown back.', 2600);
-      K.Log.event('warden_hit');
+      K.Log.event('warden_hit'); K.Stats.damage(16, 'the Warden');
     }
     var y = K.height(W.x, W.z) + 1.6 + Math.sin(now * 0.003) * 0.12;
     grp.position.set(W.x, y, W.z); grp.rotation.y = W.yaw; ring.rotation.z = W.spin;

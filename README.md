@@ -1,9 +1,21 @@
-# The Living Valley, a Kesa prototype (version 3: cartoon characters)
+# The Living Valley, a Kesa prototype (version 4: survival systems and the black water)
 
 You are Kensa, returning to Kesa's Hollow. The old water works at the west end of the dry river bed have been dead for forty years.
 Everything is built from simple shapes and placeholder writing. Names and dialogue are NOT canon.
 
-## What is new in version 2
+## What is new in version 4
+- **Jump** (Space). Terrace steps are too steep to walk up, so jump or go around.
+- **Bag** (press E when nothing is nearby, or I): Items, Status and Journal tabs. The Journal lists your main goals and optional goals.
+- **HP, EP, DF and levels.** Running and jumping spend EP, which returns when you rest. DF reduces damage. XP comes from finding things out and fixing things, and each level restores you with a level-up effect.
+- **Day and night** (one day is about 14 minutes) and **weather** (clear, cloudy, overcast, rain, dust storm) with moving clouds, stars and a moon.
+- **Key-timing events:** forcing the door (mash E, or tap PRESS on a phone), fitting parts and building the filter (press the arrows shown).
+- **Water textures.** The new water runs black. Taking the pump valve now makes the well drop to half straight away.
+- **Mission:** build a filtration system. Collect charcoal, cloth, sand and gravel (teal beams show where), build the filter at the marked bank, and watch the water clear.
+- **Save and load.** Saves automatically, in this browser. Start screen: Continue or New game. Menu: Save now, Export save code, Import save code (to move progress to another device).
+- People and big rocks are solid. The old corner compass is replaced by a line in the objective box: arrow, place, distance.
+- Not in this version (planned for version 5): the ruined-city start, bigger map, kingdoms past the hills, night demons, villages and pits, the horse.
+
+## Earlier versions (version 2)
 - Characters are cartoon style: big heads, big eyes, smiles, chunky hands and feet, shaded in flat bands with a dark outline. They walk and sway.
 - Houses have patterned friezes, door arches and roof beams. A mosaic plaza, baobab-style trees, rocks and flag lines.
 - Conversations: after a character's opening lines, ask them about topics until you choose Leave. Their answers change after the Return, when the pump is stripped, and once the water runs.
@@ -19,8 +31,8 @@ All files sit together in the repo root (no folders). Upload every file, commit,
 When updating, upload the new files and choose to replace the old ones.
 
 ## Controls
-Desktop: WASD move, mouse look (click to capture), Shift run, E interact or continue, 1-4 choose an answer, Esc menu.
-Phone: left thumb moves, right thumb looks, E button interacts, menu button top right.
+Desktop: WASD move, mouse look (click to capture), Shift run, Space jump, E interact or continue, I bag, 1-4 choose an answer, Esc menu.
+Phone: left thumb moves, right thumb looks, E button interacts, arrow button jumps, bag button opens the bag, menu button top right.
 
 ## What to do
 The facility is at the far west end of the river bed. Touch the mechanism and see.
@@ -33,7 +45,8 @@ Run each tester on one version only.
 ## Edit the content
 - `characters.js`: names, titles, colours, looks, positions.
 - `dialogue.js`: opening lines and barks. `topics.js`: the questions you can ask each character.
-- `world.js`: buildings and layout. `gameplay.js`: the loop. `return.js`: the unexplained event. `sentinel.js`: the Warden.
+- `sky.js`: day, night and weather. `stats.js`: HP, EP, DF, XP. `inventory.js`, `qte.js`, `save.js`.
+- `world.js`: buildings and layout. `gameplay.js`: the loop and the filter mission. `return.js`: the unexplained event. `sentinel.js`: the Warden.
 - URL options: `?return=audio|visual|both`, `?guide=0`, `?shadows=0`.
 
 Uses three.js r149 (MIT licence, see `LICENSE-three.txt`).

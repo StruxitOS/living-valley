@@ -29,6 +29,10 @@
     A.water = loopNoise(A.white, 'bandpass', 1200, 0.0, 0.7);
     // well trickle
     A.well = loopNoise(A.white, 'bandpass', 2400, 0.0, 1.4);
+    // rain
+    A.rain = loopNoise(A.white, 'highpass', 3200, 0.0);
+    // night insects
+    A.night = loopNoise(A.white, 'bandpass', 5200, 0.0, 9);
     A.ready = true;
   };
 
@@ -122,14 +126,28 @@
     src.start(t); src.stop(t + length + 0.1); lfo.start(t); lfo.stop(t + length + 0.1);
   };
 
+  // a rising arpeggio for a level up
+  A.levelUp = function () {
+    if (!A.ready) return;
+    var ctx = A.ctx, t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (fr, i) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = i > 2 ? 'triangle' : 'sine'; o.frequency.value = fr;
+      var t0 = t + i * 0.09; env(g, t0, 0.01, 0.12, 0.9);
+      o.connect(g); g.connect(A.master); o.start(t0); o.stop(t0 + 1);
+    });
+  };
+
   // per-frame: set layer levels from where the player is and what the world is doing
   A.update = function (dt, ctxInfo) {
     if (!A.ready) return;
     var t = A.ctx.currentTime;
-    var windLevel = 0.16 * (1 - 0.6 * ctxInfo.insideFactor) * (ctxInfo.muted ? 0 : 1) * (1 - 0.45 * ctxInfo.waterNear);
+    var windLevel = 0.16 * (ctxInfo.wind || 1) * (1 - 0.6 * ctxInfo.insideFactor) * (ctxInfo.muted ? 0 : 1) * (1 - 0.45 * ctxInfo.waterNear);
     A.wind.gain.gain.setTargetAtTime(windLevel * (0.8 + 0.2 * Math.sin(t * 0.3)), t, 0.4);
     A.wind.filter.frequency.setTargetAtTime(500 + 300 * Math.sin(t * 0.17), t, 0.5);
     A.water.gain.gain.setTargetAtTime(0.28 * ctxInfo.waterNear * (ctxInfo.muted ? 0 : 1), t, 0.3);
     A.well.gain.gain.setTargetAtTime(0.10 * ctxInfo.wellNear * ctxInfo.wellOutput, t, 0.3);
+    A.rain.gain.gain.setTargetAtTime(0.11 * (ctxInfo.rain || 0) * (1 - 0.7 * ctxInfo.insideFactor), t, 0.5);
+    A.night.gain.gain.setTargetAtTime(0.012 * (ctxInfo.night || 0) * (1 - ctxInfo.insideFactor) * (1 - (ctxInfo.rain || 0)) * (0.6 + 0.4 * Math.sin(t * 7)), t, 0.4);
   };
 })(window.KESA);

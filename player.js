@@ -1,13 +1,13 @@
 /* Kensa: first-person movement, looking, collisions and input (keyboard + mouse, or touch). */
 (function (K) {
   var THREE = window.THREE;
-  var P = K.player = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, eye: 1.65, radius: 0.4, stepDist: 0, lookTarget: null, inChannel: false };
+  var P = K.player = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, eye: 1.65, radius: 0.4, stepDist: 0, lookTarget: null, inChannel: false, jh: 0, vy: 0, jumpReq: false };
   var In = K.Input = { f: 0, s: 0, run: false, interactHeld: false, interactPressed: false, keys: {}, joy: { x: 0, y: 0 }, menu: false };
 
   P.reset = function () {
     P.x = 62; P.z = K.cz(62); P.yaw = Math.PI / 2; P.pitch = -0.05;      // arrive along the dry bed, facing west
     P.y = K.height(P.x, P.z);
-    P.lookTarget = null;
+    P.lookTarget = null; P.jh = 0; P.vy = 0;
   };
 
   // ---------- input ----------
@@ -23,13 +23,25 @@
       if (e.repeat) return;
       var k = e.key.toLowerCase();
       In.keys[k] = true;
-      if (k === 'e' || k === 'enter' || k === ' ') { In.interactHeld = true; In.interactPressed = true; e.preventDefault(); }
+      if (K.invOpen) {
+        if (k === 'e' || k === 'i' || k === 'escape' || k === 'tab') { K.Inventory.toggle(false); e.preventDefault(); }
+        else if (k === '1' || k === '2' || k === '3') K.Inventory.show(['items', 'status', 'journal'][parseInt(k, 10) - 1]);
+        return;
+      }
+      if (K.QTE.active) return;
+      if (k === 'i' || k === 'tab') { K.Inventory.toggle(true); e.preventDefault(); return; }
+      if (k === ' ') {
+        e.preventDefault();
+        if (K.Dialog.active) { In.interactPressed = true; return; }
+        P.jumpReq = true; return;
+      }
+      if (k === 'e' || k === 'enter') { In.interactHeld = true; In.interactPressed = true; e.preventDefault(); }
       if (k >= '1' && k <= '9' && K.Dialog.active && K.Dialog.choices) K.Dialog.choose(parseInt(k, 10) - 1);
       if (k === 'escape') K.togglePause();
     });
     window.addEventListener('keyup', function (e) {
       var k = e.key.toLowerCase(); In.keys[k] = false;
-      if (k === 'e' || k === 'enter' || k === ' ') In.interactHeld = false;
+      if (k === 'e' || k === 'enter') In.interactHeld = false;
     });
     canvas.addEventListener('mousedown', function (e) {
       if (K.paused || !K.started) return;
@@ -44,7 +56,7 @@
     });
     document.addEventListener('pointerlockchange', function () {
       locked = document.pointerLockElement === canvas;
-      if (!locked && K.started && !K.paused && !K.touchMode) K.togglePause(true);
+      if (!locked && K.started && !K.paused && !K.touchMode && !K.invOpen && !K.QTE.active) K.togglePause(true);
     });
 
     // touch: left side = joystick, right side = look; buttons for interact / menu
@@ -95,7 +107,29 @@
   };
 
   // ---------- movement ----------
-  function collides(x, z) { return K.blocked(x, z, P.radius); }
+  var PEOPLE_R = 0.55;
+  function peopleBlock(x, z) {
+    var cur = null, id, n, g, d2n, d2c, lim = (PEOPLE_R + P.radius) * (PEOPLE_R + P.radius);
+    for (id in K.npcs) {
+      g = K.npcs[id].group.position;
+      d2n = (g.x - x) * (g.x - x) + (g.z - z) * (g.z - z);
+      if (d2n < lim) { d2c = (g.x - P.x) * (g.x - P.x) + (g.z - P.z) * (g.z - P.z); if (d2n < d2c) return true; }
+    }
+    for (var i = 0; i < K.villagers.length; i++) {
+      var v = K.villagers[i];
+      d2n = (v.x - x) * (v.x - x) + (v.z - z) * (v.z - z);
+      if (d2n < lim) { d2c = (v.x - P.x) * (v.x - P.x) + (v.z - P.z) * (v.z - P.z); if (d2n < d2c) return true; }
+    }
+    return false;
+  }
+  function tooSteep(x, z) {
+    if (P.jh > 0.25) return false;
+    var d = Math.hypot(x - P.x, z - P.z); if (d < 0.001) return false;
+    var steep = (K.height(x, z) - K.height(P.x, P.z)) / d > 1.5;
+    if (steep && performance.now() - (P.steepToast || 0) > 6000) { P.steepToast = performance.now(); K.HUD.toast('Too steep to walk up. Press Space to jump, or go around.', 2600); }
+    return steep;
+  }
+  function collides(x, z) { return K.blocked(x, z, P.radius) || peopleBlock(x, z) || tooSteep(x, z); }
 
   K.bounds = { x0: -95, x1: 150, z0: -128, z1: 62 };
 
@@ -115,8 +149,10 @@
       f += -In.joy.y; s += In.joy.x;
       var len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
-      var run = In.keys['shift'] || len > 0.92 && K.touchMode;
+      var run = (In.keys['shift'] || len > 0.92 && K.touchMode) && len > 0.05 && K.Stats.canRun();
       var speed = (run ? 5.4 : 3.3);
+      if (K.Stats.tired) speed *= 0.82;
+      if (run) { K.Stats.spend(0); K.Stats.ep = Math.max(0, K.Stats.ep - 7 * dt); K.Stats.running = true; K.Stats.sinceSpend = 0; }
       if (len > 0.05) {
         var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
         var dx = (fx * f + rx * s) * speed * dt, dz = (fz * f + rz * s) * speed * dt;
@@ -130,6 +166,15 @@
         if (P.stepDist > (run ? 2.4 : 1.7)) { P.stepDist = 0; K.Audio.footstep(P.inChannel); }
       }
     }
+    // jumping
+    if (P.jumpReq) {
+      P.jumpReq = false;
+      if (P.jh <= 0.001 && !K.S.busy && !K.Dialog.active && K.Stats.ep >= 6 && !K.Stats.down) { P.vy = 6.2; P.jh = 0.001; K.Stats.spend(6); K.Audio.footstep(false); K.Log.once('jumped'); }
+    }
+    if (P.jh > 0) {
+      P.vy -= 17 * dt; P.jh += P.vy * dt;
+      if (P.jh <= 0) { P.jh = 0; P.vy = 0; K.Audio.footstep(P.inChannel); }
+    }
     var gy = K.height(P.x, P.z);
     P.y = K.lerp(P.y, gy, 1 - Math.pow(0.0005, dt));
     var dch = Math.abs(P.z - K.cz(P.x));
@@ -139,7 +184,7 @@
 
   K.updateCamera = function (camera, time) {
     var bob = P.moving ? Math.sin(time * 9) * 0.035 : 0;
-    camera.position.set(P.x, P.y + P.eye + bob, P.z);
+    camera.position.set(P.x, P.y + P.eye + P.jh + bob, P.z);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = P.yaw; camera.rotation.x = P.pitch;
     if (K.shake > 0) {

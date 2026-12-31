@@ -241,6 +241,7 @@
       if (Math.abs(rz - K.cz(rx)) < 3 || K.blocked(rx, rz, 1.5)) continue;
       var rs = 0.3 + rnd() * 0.7, rm = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), mat(rnd() < 0.5 ? C.stone : C.concreteDark));
       rm.position.set(rx, K.height(rx, rz) + rs * 0.3, rz); rm.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); rm.castShadow = true; scene.add(rm);
+      if (rs > 0.55) addCollider(rx - rs * 0.8, rx + rs * 0.8, rz - rs * 0.8, rz + rs * 0.8);
     }
     flagLine(-6, -8.5, 5, -9.4); flagLine(-4, -2, 9, -3.2); flagLine(-18, -18, -6, -8.5);
 
@@ -457,14 +458,44 @@
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    var nrm = new Float32Array(n * 2 * 3); for (var ni = 0; ni < n * 2; ni++) nrm[ni * 3 + 1] = 1;
+    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setIndex(idx);
-    water.tex = canvasTex(128, 32, function (c, w, h) {
-      c.fillStyle = '#3f86ae'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = 'rgba(210,235,255,0.55)'; c.lineWidth = 2;
-      for (var i = 0; i < 14; i++) { var y = Math.random() * h, x = Math.random() * w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + Math.random() * 25, y + (Math.random() - 0.5) * 3); c.stroke(); }
-    }, true);
-    var m = new THREE.MeshLambertMaterial({ map: water.tex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, emissive: 0x0a2230 });
+    function rippleTex(seed, w, h, base, lines) {
+      var rnd = K.seeded ? K.seeded(seed) : Math.random;
+      return canvasTex(w, h, function (c, w, h) {
+        c.fillStyle = base; c.fillRect(0, 0, w, h);
+        // soft blobs (depth variation) then thin bright ripple arcs; all tile horizontally and vertically
+        for (var i = 0; i < 26; i++) {
+          var x = Math.random() * w, y = Math.random() * h, r = 8 + Math.random() * 16;
+          [-w, 0, w].forEach(function (ox) { [-h, 0, h].forEach(function (oy) {
+            var gr = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+            gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = gr; c.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+          }); });
+        }
+        c.lineCap = 'round';
+        for (var j = 0; j < lines; j++) {
+          var lx = Math.random() * w, ly = Math.random() * h, len = 8 + Math.random() * 20;
+          c.strokeStyle = 'rgba(235,248,255,' + (0.25 + Math.random() * 0.4) + ')'; c.lineWidth = 1 + Math.random() * 1.6;
+          [-w, 0, w].forEach(function (ox) {
+            c.beginPath(); c.moveTo(lx + ox, ly); c.quadraticCurveTo(lx + ox + len / 2, ly - 2.5, lx + ox + len, ly + (Math.random() - 0.5) * 2); c.stroke();
+          });
+        }
+      }, true);
+    }
+    water.tex = rippleTex(1, 128, 64, '#3f86ae', 46);
+    water.tex2 = rippleTex(2, 128, 64, 'rgba(60,120,160,0)', 34);
+    water.tex2.offset.set(0.3, 0.2); water.tex.repeat.set(1, 1);
+    var m = new THREE.MeshLambertMaterial({ map: water.tex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, emissive: 0x0a2230 });
+    water.mat = m;
     water.mesh = new THREE.Mesh(g, m); water.geo = g; water.mesh.receiveShadow = false; water.mesh.frustumCulled = false;
+    // a second layer of ripples drifting the other way, a hair above the first
+    var m2 = new THREE.MeshBasicMaterial({ map: water.tex2, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: true });
+    water.mat2 = m2;
+    water.mesh2 = new THREE.Mesh(g, m2); water.mesh2.frustumCulled = false; water.mesh2.position.y = 0.025; water.mesh2.renderOrder = 2;
+    scene_add(water.mesh2);
+    K.waterClarity = 0;
     scene_add(water.mesh);
     K.water = water;
     K.waterFront = -9999;     // x position of the leading edge
@@ -478,7 +509,13 @@
       pos.setY(i * 2, y); pos.setY(i * 2 + 1, y);
     }
     pos.needsUpdate = true;
-    if (K.waterFront > -53) water.tex.offset.x -= dt * 0.9;
+    if (K.waterFront > -53) { water.tex.offset.x -= dt * 0.55; water.tex.offset.y += dt * 0.05; water.tex2.offset.x += dt * 0.35; water.tex2.offset.y -= dt * 0.08; }
+    // clarity: 0 = black and oily, 1 = clean blue
+    var c = K.waterClarity || 0, mm = water.mat;
+    mm.color.setRGB(K.lerp(0.06, 0.62, c), K.lerp(0.07, 0.82, c), K.lerp(0.06, 1.0, c));
+    mm.emissive.setRGB(0, K.lerp(0.0, 0.05, c), K.lerp(0.0, 0.10, c));
+    mm.opacity = K.lerp(0.97, 0.86, c);
+    water.mat2.opacity = K.lerp(0.10, 0.22, c);
   };
 
   function buildHook() {

@@ -99,7 +99,12 @@ window.KESA_DATA.dialogue = {
       "Watch where you step. Everything here is barely alive."
     ],
     afterWater: [
-      "Look at the lowest terrace. The green. Tell me you can see it too."
+      "The lowest terrace is greening. But look at the channel. That water is black.",
+      "I won't put black water on a seed. Not even mine."
+    ],
+    afterClean: [
+      "I watered the lowest terrace from the channel. Nothing wilted.",
+      "Tell me you can see the green too."
     ]
   },
 
@@ -109,8 +114,12 @@ window.KESA_DATA.dialogue = {
       "Come back if you cut yourself on something."
     ],
     afterWater: [
-      "Boil it first. Everyone, boil it first.",
-      "...then drink as much as you like."
+      "Look at it. It's black. Nobody drinks that, not even boiled.",
+      "Forty years of dead pipe in the ground. It will take something to clean what comes out."
+    ],
+    afterClean: [
+      "Clear. I held a cup up to the sun and I could see through it.",
+      "Boil it anyway. Then drink as much as you like."
     ]
   },
 
@@ -185,7 +194,7 @@ window.KESA_DATA.barks = [
   { x: -24, npc: 'zuri',     text: "That's current. Where is that coming from?" },
   { x: -8,  npc: 'thandiwe', text: "Stop the ration. Everyone, stop." },
   { x: 6,   npc: 'elder',    text: "...who showed her how to do that?" },
-  { x: 14,  npc: 'orion',    text: "Boil it. Boil it first." },
+  { x: 14,  npc: 'orion',    text: "It's black. Why is it black?" },
   { x: 26,  npc: 'bokang',   text: "Listen to that pressure." },
   { x: 34,  npc: 'tano',     text: "...it's really running." }
 ];

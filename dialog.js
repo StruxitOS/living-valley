@@ -54,6 +54,7 @@
     var set = (K.DATA.dialogue || {})[id];
     if (!set) return null;
     var S = K.S;
+    if (S.waterClean && set.afterClean) return set.afterClean;
     if (S.water && set.afterWater) return set.afterWater;
     if (S.valveSource === 'pump' && !S.water && set.pumpTaken) return set.pumpTaken;
     if (S.knowledge && set.afterReturn) return set.afterReturn;

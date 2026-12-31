@@ -16,7 +16,14 @@
       waterAt: null,
       changeDone: false,         // the settlement has noticed
       ruinCollapsed: false,
-      flags: {},                 // dialogue flags
+      flags: {},                 // dialogue flags and milestones
+      inv: { charcoal: 0, sand: 0, gravel: 0, cloth: 0 },   // filter materials
+      filterBuilt: false,        // the filtration system exists
+      waterClean: false,         // the water now runs clear
+      gear: { df: 0 },
+      xpGiven: {},               // XP already paid
+      side: {},                  // optional goals completed
+      journal: [],               // main goals seen: { text, done }
       busy: false                // controls locked (Return event, door, etc.)
     };
   };

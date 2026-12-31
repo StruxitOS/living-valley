@@ -16,8 +16,39 @@
 <div id="barkLayer"></div>
 <div id="prompt"><span id="promptText"></span><div id="holdBar"><div id="holdFill"></div></div></div>
 <div id="toast"></div>
-<div id="objective"><div id="objTitle"></div><div id="objSub"></div></div>
-<div id="compass"><div id="compassArrow">&#9650;</div><div id="compassDist"></div></div>
+<div id="objective"><div id="objTitle"></div><div id="objSub"></div><div id="objWhere"></div></div>
+
+<div id="stats">
+  <div class="stTop"><span class="lvBadge">LV <b id="stLv">1</b></span><span class="dfBadge">DF <b id="stDf">2</b></span><span id="stClock"></span></div>
+  <div class="bar hp"><div id="hpFill"></div><span id="stHpTxt"></span><em>HP</em></div>
+  <div class="bar ep"><div id="epFill"></div><span id="stEpTxt"></span><em>EP</em></div>
+  <div class="bar xp"><div id="xpFill"></div><em>XP</em></div>
+</div>
+<div id="xpPop"></div>
+<div id="dmgFlash"></div>
+<div id="saveTick">Saved</div>
+<div id="levelup"><div class="luRing"></div><div id="luTitle">LEVEL 2</div><div id="luGains"></div></div>
+
+<div id="qte">
+  <div id="qteTitle"></div>
+  <div id="qteTiles"></div>
+  <div id="qteBar"><div id="qteBarFill"></div></div>
+  <div id="qteHint"></div>
+  <div id="qtePad">
+    <button data-k="U">&#8593;</button><div></div>
+    <button data-k="L">&#8592;</button><button data-k="D">&#8595;</button><button data-k="R">&#8594;</button>
+  </div>
+  <button id="qteTapBtn">PRESS</button>
+</div>
+
+<div id="inv" class="screen">
+  <div class="card wide invcard">
+    <div class="invhead"><div class="tabs"><button class="tab on" data-tab="items">Items</button><button class="tab" data-tab="status">Status</button><button class="tab" data-tab="journal">Journal</button></div><button id="invClose" class="secondary">Close (E)</button></div>
+    <div id="invItems"></div><div id="invStatus"></div><div id="invJournal"></div>
+    <div id="invDesc"></div>
+  </div>
+</div>
+
 <div id="dialog">
   <div id="dlgSpeaker"></div>
   <div id="dlgText"></div>
@@ -28,6 +59,8 @@
 <!-- touch controls -->
 <div id="joyBase"><div id="joyKnob"></div></div>
 <div id="btnInteract">E</div>
+<div id="btnJump">&#8679;</div>
+<div id="btnBag">&#127890;</div>
 <div id="btnMenu">&#9776;</div>
 
 <!-- start screen -->
@@ -43,14 +76,17 @@
       <label><input type="radio" name="rv" value="visual"> Version B: picture only</label>
       <label><input type="radio" name="rv" value="both"> Both together</label>
     </fieldset>
-    <label class="guideopt"><input type="checkbox" id="guideChk" checked> Show the objective line and compass (switch off for a blind playtest)</label>
+    <label class="guideopt"><input type="checkbox" id="guideChk" checked> Show the objective line and direction hint (switch off for a blind playtest)</label>
+    <div id="contInfo"></div>
+    <button id="contBtn" style="display:none">Continue</button>
     <button id="startBtn">Start</button>
     <div class="controls desktop">
       <b>Move</b> W A S D &nbsp; <b>Look</b> mouse (click to capture) &nbsp; <b>Run</b> Shift<br>
-      <b>Interact / continue</b> E &nbsp; <b>Menu</b> Esc
+      <b>Jump</b> Space &nbsp; <b>Interact / continue</b> E<br>
+      <b>Bag (when nothing is nearby)</b> E or I &nbsp; <b>Menu</b> Esc
     </div>
     <div class="controls touchonly">
-      <b>Move</b> left thumb &nbsp; <b>Look</b> right thumb &nbsp; <b>Interact</b> E button
+      <b>Move</b> left thumb &nbsp; <b>Look</b> right thumb &nbsp; <b>Interact</b> E button &nbsp; <b>Jump</b> arrow button &nbsp; <b>Bag</b> bag button
     </div>
   </div>
 </div>
@@ -61,7 +97,10 @@
     <h2>Paused</h2>
     <button id="resumeBtn">Resume</button>
     <button id="notesBtn" class="secondary">Session notes</button>
-    <button id="restartBtn" class="secondary">Restart</button>
+    <button id="saveBtn" class="secondary">Save now</button>
+    <button id="exportBtn" class="secondary">Export save code</button>
+    <button id="importBtn" class="secondary">Import save code</button>
+    <button id="restartBtn" class="secondary">Back to start</button>
   </div>
 </div>
 
@@ -82,6 +121,11 @@
 <script src="dialogue.js"></script>
 <script src="topics.js"></script>
 <script src="state.js"></script>
+<script src="sky.js"></script>
+<script src="stats.js"></script>
+<script src="qte.js"></script>
+<script src="inventory.js"></script>
+<script src="save.js"></script>
 <script src="terrain.js"></script>
 <script src="world.js"></script>
 <script src="audio.js"></script>

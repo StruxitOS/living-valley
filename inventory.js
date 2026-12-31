@@ -1,0 +1,107 @@
+/* Inventory screen: Items, Status and Journal. Opens with I, or with E when nothing is nearby.
+   The world is frozen while it is open. Also holds the list of optional goals. */
+(function (K) {
+  var Inv = K.Inventory = { open: false, tab: 'items' };
+  var el = {};
+
+  var ITEMS = {
+    valve:    { name: 'Valve assembly', icon: '\u2699', desc: 'A heavy brass-red valve. It belongs in the pipe junction of the old water works.' },
+    seal:     { name: 'Seal ring', icon: '\u25CE', desc: 'A gold-edged ring. A hatch in the facility needs it.' },
+    coupling: { name: 'Power coupling', icon: '\u26A1', desc: 'Scrap from Zuri\u2019s bench. The facility panel can use it.' },
+    charcoal: { name: 'Charcoal', icon: '\u25A0', desc: 'Black and light. It pulls the bad taste and the poison out of water.' },
+    sand:     { name: 'Clean sand', icon: '\u2593', desc: 'Fine sand from the channel bank. A filter layer.' },
+    gravel:   { name: 'Gravel', icon: '\u2234', desc: 'Coarse stones from the old road. The first layer a filter needs.' },
+    cloth:    { name: 'Cotton cloth', icon: '\u25A4', desc: 'Clean cloth. It catches what the layers miss.' }
+  };
+
+  Inv.init = function () {
+    ['inv', 'invItems', 'invStatus', 'invJournal', 'invDesc'].forEach(function (id) { el[id] = K.qs(id); });
+    document.querySelectorAll('#inv .tab').forEach(function (b) { b.onclick = function () { Inv.show(b.dataset.tab); }; });
+    K.qs('invClose').onclick = function () { Inv.toggle(false); };
+  };
+
+  Inv.toggle = function (force) {
+    var want = (typeof force === 'boolean') ? force : !Inv.open;
+    if (want === Inv.open) return;
+    if (want && (K.S.busy || K.Dialog.active || K.QTE.active || K.paused || !K.started)) return;
+    Inv.open = want; K.invOpen = want;
+    el.inv.classList.toggle('show', want);
+    if (want) { if (document.exitPointerLock) { try { document.exitPointerLock(); } catch (e) { } } Inv.show(Inv.tab); K.Log.once('opened_inventory'); }
+    else K.lockPointer();
+    K.Input.interactPressed = false; K.Input.interactHeld = false;
+  };
+
+  Inv.countItems = function () {
+    var S = K.S, out = [];
+    ['valve', 'seal', 'coupling'].forEach(function (k) {
+      if (S.parts[k]) out.push({ id: k, n: 1, note: 'carried' });
+      else if (S.installed[k]) out.push({ id: k, n: 1, note: 'fitted' });
+    });
+    ['charcoal', 'sand', 'gravel', 'cloth'].forEach(function (k) { if (S.inv[k] > 0) out.push({ id: k, n: S.inv[k], note: S.filterBuilt ? 'used' : '' }); });
+    return out;
+  };
+
+  Inv.show = function (tab) {
+    Inv.tab = tab || 'items';
+    document.querySelectorAll('#inv .tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === Inv.tab); });
+    ['items', 'status', 'journal'].forEach(function (t) { el['inv' + t.charAt(0).toUpperCase() + t.slice(1)].style.display = (t === Inv.tab) ? 'block' : 'none'; });
+    el.invDesc.textContent = '';
+    if (Inv.tab === 'items') drawItems(); else if (Inv.tab === 'status') drawStatus(); else drawJournal();
+  };
+
+  function drawItems() {
+    var box = el.invItems, list = Inv.countItems();
+    box.innerHTML = '';
+    var grid = document.createElement('div'); grid.className = 'slots';
+    for (var i = 0; i < 12; i++) {
+      var d = document.createElement('div'); d.className = 'slot';
+      var it = list[i];
+      if (it) {
+        var def = ITEMS[it.id];
+        d.classList.add('full');
+        d.innerHTML = '<span class="ic">' + def.icon + '</span><span class="nm">' + def.name + '</span>' + (it.note ? '<span class="nt">' + it.note + '</span>' : '');
+        d.onclick = function (def2, it2) { return function () { el.invDesc.textContent = def2.name + ': ' + def2.desc + (it2.note ? ' (' + it2.note + ')' : ''); }; }(def, it);
+      }
+      grid.appendChild(d);
+    }
+    box.appendChild(grid);
+    if (!list.length) { var p = document.createElement('p'); p.className = 'small'; p.textContent = 'You are carrying nothing yet.'; box.appendChild(p); }
+    el.invDesc.textContent = list.length ? 'Tap an item to read about it.' : '';
+  }
+
+  function bar(label, val, max, cls) {
+    return '<div class="srow"><span>' + label + '</span><div class="sbar"><div class="' + cls + '" style="width:' + (100 * val / max) + '%"></div></div><b>' + Math.ceil(val) + ' / ' + max + '</b></div>';
+  }
+  function drawStatus() {
+    var St = K.Stats;
+    el.invStatus.innerHTML =
+      '<div class="lvbig">Level ' + St.lv + '</div>' +
+      bar('XP', St.xp, St.need(), 'xpf') + bar('Health (HP)', St.hp, St.maxHP(), 'hpf') + bar('Energy (EP)', St.ep, St.maxEP(), 'epf') +
+      '<div class="srow"><span>Defence (DF)</span><b>' + St.df() + '</b></div>' +
+      '<p class="small">HP is your life. EP is spent by running and jumping and comes back when you rest. DF reduces every hit you take. You earn XP by finding things out and fixing things, and each level restores you and makes you stronger.</p>';
+  }
+
+  function talked() { var n = 0; for (var k in K.S.flags) if (/^talked_/.test(k)) n++; return n; }
+  // optional goals: they pay XP once, when first completed
+  var SIDE = [
+    { id: 'meet', text: function () { return 'Meet everyone in Kesa\u2019s Hollow (' + Math.min(12, talked()) + '/12)'; }, done: function () { return talked() >= 12; }, xp: 80 },
+    { id: 'ask', text: function () { return 'Ask five questions (' + Math.min(5, (K.S.flags.topics || 0)) + '/5)'; }, done: function () { return (K.S.flags.topics || 0) >= 5; }, xp: 40 },
+    { id: 'ruin', text: function () { return 'Visit the ruin to the east'; }, done: function () { return K.S.flags.ruin || K.Log.has('ruin_entered'); }, xp: 0 },
+    { id: 'ridge', text: function () { return 'Climb to the ring of stones on the north ridge'; }, done: function () { return K.S.flags.ridge || K.Log.has('ridge_reached'); }, xp: 0 },
+    { id: 'lv3', text: function () { return 'Reach level 3'; }, done: function () { return K.Stats.lv >= 3; }, xp: 100 },
+    { id: 'night', text: function () { return 'Survive a night in the valley'; }, done: function () { return K.Sky.day >= 2 && K.Sky.t > 0.3; }, xp: 60 }
+  ];
+  Inv.checkSide = function () {
+    SIDE.forEach(function (g) {
+      if (!K.S.side[g.id] && g.done()) { K.S.side[g.id] = true; if (g.xp) K.Stats.once('side_' + g.id, g.xp); K.HUD.toast('Goal complete: ' + g.text(), 3200); K.Log.event('goal_' + g.id); }
+    });
+  };
+
+  function drawJournal() {
+    var S = K.S, h = '<h4>Main goals</h4><ul class="jl">';
+    S.journal.forEach(function (j) { h += '<li class="' + (j.done ? 'done' : 'now') + '">' + (j.done ? '\u2713 ' : '\u25B6 ') + j.text + '</li>'; });
+    h += '</ul><h4>Optional goals</h4><ul class="jl">';
+    SIDE.forEach(function (g) { var d = S.side[g.id]; h += '<li class="' + (d ? 'done' : 'now') + '">' + (d ? '\u2713 ' : '\u25CB ') + g.text() + (g.xp && !d ? ' (+' + g.xp + ' XP)' : '') + '</li>'; });
+    el.invJournal.innerHTML = h + '</ul>';
+  }
+})(window.KESA);

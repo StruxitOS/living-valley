@@ -61,6 +61,9 @@ window.KESA_DATA.topics = {
       base: ["Every terrace was cut to catch water that doesn't come anymore.", "I water by hand from the well. It's like feeding a giant with a spoon."],
       pumpTaken: ["The well's dropping. I can see it from the second terrace. Please, whoever took the valve, hurry."],
       afterWater: ["Look at them. Look at the green.", "I haven't cried in years and I don't plan to start in front of the new girl."] } },
+    { label: 'Cloth for a filter', when: 'mission', lines: [
+      "The clean cloth is on the rack by the terrace. Take one piece. Not the good one.",
+      "Fold it over the last layer. It catches what the sand misses."] },
     { label: 'Medicine and the clinic', lines: [
       "Orion hates my herbs. Then he asks me for them.",
       "We work well together as long as neither of us says so."] }
@@ -74,7 +77,11 @@ window.KESA_DATA.topics = {
     { label: 'About the water', lines: {
       base: ["The well water isn't bad. It isn't good. It's a risk I measure every morning.", "Boil it. Always boil it. I will say it until I am dead."],
       pumpTaken: ["If the well fails, people drink from the cistern. The cistern is how we lose children.", "I'm not telling you what to do. I'm telling you what the numbers do."],
-      afterWater: ["Running water. Do you understand what that means for a clinic?", "Don't answer. I'm too busy being happy."] } },
+      afterWater: ["Running water. Do you understand what that means for a clinic?", "And it's black. I can't wash a wound in that.", "Dirt in the pipes, forty years of it. We have to filter it."],
+      afterClean: ["Running water that I can see through. I'm going to wash my hands and I'm going to enjoy it."] } },
+    { label: 'The black water', when: 'water', flag: 'filterMission', lines: {
+      base: ["Black water means dirt, ash and rust. Maybe worse. The pipes sat dry for forty years.", "We need a filter. Layers. Gravel first, then sand, then charcoal, then cloth to catch what is left.", "Charcoal from Bokang's forge. Cloth from the rack near Naledi's terraces. Sand from the channel bank. Gravel from the old road piers.", "Bring all four to the bank just east of the old water works. Build it there, before the water reaches the village."],
+      afterClean: ["It worked. Do you know how rare it is for something to work the first time?"] } },
     { label: 'Are you all right?', lines: {
       base: ["Me? I'm fine. People always ask the medic last.", "Ask me again in a year."],
       afterReturn: ["You look like someone who has seen something. Eat. Sleep. Don't tell anyone until you've done both."] } }
@@ -104,6 +111,9 @@ window.KESA_DATA.topics = {
       afterReturn: ["You want the old valve. You've got that look.", "The pump has one. Take it and the well suffers. The ruin has one too, but the floor there is bad. Pick your cost."],
       pumpTaken: ["You took it from the pump. Fine. I would have. Make it count."],
       afterWater: ["It held. My little valve held. I will be insufferable about this for years."] } },
+    { label: 'Charcoal for a filter', when: 'mission', lines: [
+      "Charcoal? Take what you need from the pile by the forge. It's ash I don't mind losing.",
+      "A good filter is mostly patience. Charcoal pulls the poison out. The rest only catches the lumps."] },
     { label: 'Tano', lines: [
       "Tano kneels by the channel like it owes him money.",
       "He's right about most things, which is why I never tell him."] }
