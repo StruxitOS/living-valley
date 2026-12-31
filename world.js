@@ -84,7 +84,37 @@
     win.position.set(x - w * 0.22, b.userData.base + 1.7, z + d / 2 + 0.02);
     K.scene.add(win);
     K.lamps.push({ mat: lampMat, x: x, on: false });
+    // patterned frieze band, door arch, and roof beams (the "skin" of the new buildings)
+    var fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.55, d + 0.06), friezeMat(o.dark));
+    fr.position.set(x, b.userData.base + h - 0.55, z); K.scene.add(fr);
+    var doorM = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.0), new THREE.MeshBasicMaterial({ color: 0x241a12 }));
+    doorM.position.set(x + w * 0.2, b.userData.base + 1.0, z + d / 2 + 0.03); K.scene.add(doorM);
+    var arch = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 6, 14, Math.PI), mat(C.fibre));
+    arch.position.set(x + w * 0.2, b.userData.base + 2.0, z + d / 2 + 0.05); K.scene.add(arch);
+    for (var bi = 0; bi < 4; bi++) {
+      var bm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 6), mat(C.timber));
+      bm.rotation.x = Math.PI / 2; bm.position.set(x - w / 2 + 0.6 + bi * (w - 1.2) / 3, b.userData.base + h - 0.2, z + d / 2 + 0.3); K.scene.add(bm);
+    }
     return b;
+  }
+
+  var frTex = {};
+  function friezeMat(dark) {
+    var key = dark ? 'd' : 'l';
+    if (!frTex[key]) {
+      var t = canvasTex(256, 64, function (c, w, h) {
+        c.fillStyle = dark ? '#6f3d20' : '#8a4c28'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#e8d9b4';
+        for (var i = 0; i < 8; i++) { c.beginPath(); c.moveTo(i * 32, h); c.lineTo(i * 32 + 16, 10); c.lineTo(i * 32 + 32, h); c.closePath(); c.fill(); }
+        c.fillStyle = dark ? '#6f3d20' : '#8a4c28';
+        for (var j = 0; j < 8; j++) { c.beginPath(); c.moveTo(j * 32 + 8, h); c.lineTo(j * 32 + 16, 30); c.lineTo(j * 32 + 24, h); c.closePath(); c.fill(); }
+        c.fillStyle = '#5fe0c8'; c.fillRect(0, 4, w, 3);       // faint glowing seam
+        c.fillStyle = '#2a1a10'; c.fillRect(0, h - 5, w, 5);
+      }, true);
+      t.repeat.set(2, 1);
+      frTex[key] = new THREE.MeshLambertMaterial({ map: t, emissive: 0x0b2b26 });
+    }
+    return frTex[key];
   }
 
   // an old concrete vault (half cylinder) with dead solar cladding patches
@@ -123,7 +153,15 @@
     var scene = K.scene;
 
     // ---- plaza ----
-    var plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 32), mat(C.plaza));
+    var plazaTex = canvasTex(512, 512, function (c, w, h) {
+      c.fillStyle = '#b09a76'; c.fillRect(0, 0, w, h);
+      c.translate(w / 2, h / 2);
+      for (var r = 235; r > 20; r -= 46) { c.strokeStyle = (r / 46 | 0) % 2 ? '#6e5a3c' : '#e3d3a8'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, r, 0, 6.29); c.stroke(); }
+      for (var i = 0; i < 12; i++) { c.save(); c.rotate(i * Math.PI / 6); c.fillStyle = i % 2 ? '#5fe0c8' : '#e3d3a8'; c.beginPath(); c.moveTo(0, -60); c.lineTo(12, -110); c.lineTo(-12, -110); c.closePath(); c.fill(); c.restore(); }
+      c.fillStyle = '#6e5a3c'; c.beginPath(); c.arc(0, 0, 38, 0, 6.29); c.fill();
+      c.fillStyle = '#f0c060'; c.beginPath(); c.arc(0, 0, 14, 0, 6.29); c.fill();
+    });
+    var plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.MeshLambertMaterial({ map: plazaTex }));
     plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, K.height(0, -6) + 0.04, -6);
     plaza.receiveShadow = true; scene.add(plaza);
 
@@ -189,6 +227,23 @@
     addCollider(-9.5, -6.5, 13.5, 16.5);
     K.refs.pumpPos = new THREE.Vector3(-8, 1.4, 10.6);
 
+    // ---- baobab-like trees, rocks and prayer-flag lines ----
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var placed = 0;
+    for (var tries = 0; tries < 200 && placed < 16; tries++) {
+      var tx = -52 + rnd() * 128, tz = -62 + rnd() * 108;
+      if (Math.abs(tz - K.cz(tx)) < 8 || K.blocked(tx, tz, 3.5) || K.dist(tx, tz, 0, -6) < 14) continue;
+      if (tx < -50 && tz > -6 && tz < 14) continue;
+      baobab(tx, tz, 0.8 + rnd() * 0.7); placed++;
+    }
+    for (var rk = 0; rk < 40; rk++) {
+      var rx = -60 + rnd() * 140, rz = -70 + rnd() * 120;
+      if (Math.abs(rz - K.cz(rx)) < 3 || K.blocked(rx, rz, 1.5)) continue;
+      var rs = 0.3 + rnd() * 0.7, rm = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), mat(rnd() < 0.5 ? C.stone : C.concreteDark));
+      rm.position.set(rx, K.height(rx, rz) + rs * 0.3, rz); rm.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); rm.castShadow = true; scene.add(rm);
+    }
+    flagLine(-6, -8.5, 5, -9.4); flagLine(-4, -2, 9, -3.2); flagLine(-18, -18, -6, -8.5);
+
     // ---- terrace retaining marks, viewpoint, ruin, facility, hook ----
     buildViewpoint();
     buildRuin();
@@ -196,6 +251,29 @@
     buildWater();
     buildHook();
   };
+
+  function baobab(x, z, sc) {
+    var y = K.height(x, z);
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.7 * sc, 1.15 * sc, 4.2 * sc, 10), mat(0x7d6650));
+    trunk.position.set(x, y + 2.0 * sc, z); trunk.castShadow = true; K.scene.add(trunk);
+    for (var i = 0; i < 5; i++) {
+      var a = i / 5 * 6.28, br = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * sc, 0.22 * sc, 2.2 * sc, 6), mat(0x6e5a44));
+      br.position.set(x + Math.cos(a) * 0.9 * sc, y + 4.6 * sc, z + Math.sin(a) * 0.9 * sc);
+      br.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); br.castShadow = true; K.scene.add(br);
+    }
+    var crown = new THREE.Mesh(new THREE.SphereGeometry(2.1 * sc, 10, 7), mat(0x5d7a45));
+    crown.scale.y = 0.45; crown.position.set(x, y + 5.8 * sc, z); crown.castShadow = true; K.scene.add(crown);
+    addCollider(x - 0.9 * sc, x + 0.9 * sc, z - 0.9 * sc, z + 0.9 * sc);
+  }
+
+  function flagLine(x0, z0, x1, z1) {
+    var cols = [0xd94f8a, 0xf2b134, 0x3d9bd0, 0x5da05a, 0xc9743f, 0x9a7bd1];
+    for (var i = 1; i < 9; i++) {
+      var t = i / 9, fx = x0 + (x1 - x0) * t, fz = z0 + (z1 - z0) * t, fy = K.height(fx, fz) + 3.2 - Math.sin(t * Math.PI) * 0.4;
+      var f = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.55), new THREE.MeshLambertMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide }));
+      f.position.set(fx, fy - 0.3, fz); f.rotation.y = Math.atan2(x1 - x0, z1 - z0) + 1.57; K.scene.add(f);
+    }
+  }
 
   function buildViewpoint() {
     var vx = 14, vz = -80, vy = K.height(vx, vz);

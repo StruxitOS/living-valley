@@ -62,3 +62,14 @@ body.touch .desktop { display: none; }
 body.touch #btnInteract, body.touch #btnMenu { display: flex; }
 body.touch #crosshair { display: none; }
 body.touch #prompt { bottom: 30%; left: 38%; }
+
+#objective { position: fixed; left: 14px; top: 12px; max-width: min(420px, 62vw); padding: 10px 14px; background: rgba(24,18,12,.62); border-left: 3px solid #e8c27a; border-radius: 4px; pointer-events: none; display: none; }
+#objTitle { font-size: 15px; line-height: 1.35; }
+#objSub { font-size: 12px; opacity: .65; margin-top: 3px; }
+#objSub:empty { display: none; }
+#compass { position: fixed; left: 14px; top: 96px; width: 62px; height: 62px; border-radius: 50%; background: rgba(24,18,12,.62); border: 1px solid rgba(244,234,214,.25); display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+#compassArrow { font-size: 22px; color: #e8c27a; line-height: 1; transition: transform .08s linear; }
+#compassDist { font-size: 11px; opacity: .8; margin-top: 1px; }
+.guideopt { display: block; font-size: 13px; opacity: .8; margin: 0 0 16px; cursor: pointer; }
+body.touch #objective { top: 8px; max-width: 54vw; }
+body.touch #compass { top: 84px; }

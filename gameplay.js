@@ -15,13 +15,37 @@
   function reg(o) { interactables.push(o); }
   function v3(x, y, z) { return new THREE.Vector3(x, y, z); }
 
+  var seenStage = {};
+  function stageName() { return S.water ? 'water' : (S.valveSource === 'pump' ? 'pump' : (S.knowledge ? 'return' : 'intro')); }
+  function pickTopic(t) {
+    var l = t.lines;
+    if (Array.isArray(l)) return l;
+    var st = stageName();
+    if (st === 'water' && l.afterWater) return l.afterWater;
+    if (st === 'pump' && (l.pumpTaken || l.afterReturn)) return l.pumpTaken || l.afterReturn;
+    if ((st === 'return' || st === 'pump' || st === 'water') && l.afterReturn) return l.afterReturn;
+    return l.base;
+  }
+
   function talk(id) {
     var n = K.npcs[id];
+    var speaker = n.data.isElder ? 'Elder' : n.data.name;
+    var topics = (K.DATA.topics || {})[id] || [];
+    var key = id + ':' + stageName();
+    n.talkUntil = performance.now() + 1e9;
+    var done = function () { n.talkUntil = 0; };
+    function menu() {
+      if (!topics.length) { done(); return; }
+      var opts = topics.map(function (t) {
+        return { label: t.label, onPick: function () { K.Log.event('topic', id + ': ' + t.label); K.Dialog.start(speaker, pickTopic(t), menu); } };
+      });
+      opts.push({ label: 'Leave', onPick: done });
+      K.Dialog.ask(speaker, n.data.isElder ? 'Well?' : 'Ask me something.', opts);
+    }
     var lines = K.Dialog.linesFor(id);
-    if (!lines) return;
-    n.talkUntil = performance.now() + lines.length * 5200 + 2500;
-    K.Log.once('talk_' + id, K.S.water ? 'after water' : (K.S.knowledge ? 'after return' : 'before return'));
-    K.Dialog.start(n.data.isElder ? 'Elder' : n.data.name, lines, function () { n.talkUntil = 0; });
+    K.Log.once('talk_' + id, S.water ? 'after water' : (S.knowledge ? 'after return' : 'before return'));
+    if (lines && !seenStage[key]) { seenStage[key] = true; K.Dialog.start(speaker, lines, menu); }
+    else menu();
   }
 
   function allInstalled() { return S.installed.valve && S.installed.seal && S.installed.coupling; }
@@ -77,7 +101,7 @@
       id: 'door', pos: K.refs.doorPos, radius: 2.8,
       label: function () { return timers.doorT >= 0 ? null : { text: 'Force the door', action: true, hold: 2.4 }; },
       onHoldStart: function () { A.grind(2.4); },
-      onUse: function () { timers.doorT = 0; K.refs.doorCol.active = false; A.thud(); L.event('door_forced'); }
+      onUse: function () { timers.doorT = 0; S.flags.doorOpen = true; K.refs.doorCol.active = false; A.thud(); L.event('door_forced'); }
     });
 
     // the central mechanism

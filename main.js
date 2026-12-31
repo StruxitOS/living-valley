@@ -46,6 +46,8 @@
     K.buildTerrain(scene);
     K.buildWorld();
     K.buildNpcs();
+    K.buildWarden();
+    K.Guide.init();
     K.HUD.init();
     K.buildInteractions();
     K.initInput(canvas);
@@ -68,6 +70,7 @@
       K.qs('copyBtn').textContent = 'Copied';
     };
     K.qs('restartBtn').onclick = function () { location.reload(); };
+    if (K.params.get('guide') === '0') K.qs('guideChk').checked = false;
     if (K.params.get('autostart')) startGame();
 
     requestAnimationFrame(frame);
@@ -76,7 +79,8 @@
   function startGame() {
     var sel = document.querySelector('input[name=rv]:checked');
     K.returnVariant = sel ? sel.value : 'audio';
-    K.Log.reset(); K.Log.meta.returnVariant = K.returnVariant;
+    K.Guide.on = K.params.get('guide') === '0' ? false : K.qs('guideChk').checked;
+    K.Log.reset(); K.Log.meta.returnVariant = K.returnVariant; K.Log.meta.guide = K.Guide.on ? 'on' : 'off';
     K.Audio.init();
     if (K.Audio.ctx && K.Audio.ctx.state === 'suspended') K.Audio.ctx.resume();
     K.started = true; K.paused = false;
@@ -114,6 +118,8 @@
     P.update(dt);
     K.updateNpcs(dt, now);
     K.updateGameplay(dt, now, time);
+    K.updateWarden(dt, now);
+    K.Guide.update();
     K.updateWater(dt);
     K.updateHook(dt, time);
 

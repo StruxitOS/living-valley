@@ -97,6 +97,8 @@
   // ---------- movement ----------
   function collides(x, z) { return K.blocked(x, z, P.radius); }
 
+  K.bounds = { x0: -95, x1: 150, z0: -128, z1: 62 };
+
   P.update = function (dt) {
     // scripted camera turn (used by the Return so the player faces the console)
     if (P.lookTarget) {
@@ -121,7 +123,8 @@
         var nx = P.x + dx, nz = P.z + dz;
         if (!collides(nx, P.z)) P.x = nx;
         if (!collides(P.x, nz)) P.z = nz;
-        P.x = K.clamp(P.x, -180, 180); P.z = K.clamp(P.z, -170, 110);
+        var B = K.bounds, cx = K.clamp(P.x, B.x0, B.x1), cz2 = K.clamp(P.z, B.z0, B.z1);
+        if (cx !== P.x || cz2 !== P.z) { P.x = cx; P.z = cz2; if (performance.now() - (P.edgeToast || 0) > 4000) { P.edgeToast = performance.now(); K.HUD.toast('The land beyond is unmapped. Kesa lies behind you.', 3200); } }
         moving = true;
         P.stepDist += Math.hypot(dx, dz);
         if (P.stepDist > (run ? 2.4 : 1.7)) { P.stepDist = 0; K.Audio.footstep(P.inChannel); }

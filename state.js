@@ -42,6 +42,7 @@
       var lines = [];
       lines.push('THE LIVING VALLEY - session notes');
       lines.push('Return version: ' + (this.meta.returnVariant || '?'));
+      lines.push('Objective guide: ' + (this.meta.guide || '?'));
       lines.push('Device: ' + (K.isTouch ? 'touch' : 'keyboard/mouse'));
       lines.push('');
       this.rows.forEach(function (r) {

@@ -16,6 +16,8 @@
 <div id="barkLayer"></div>
 <div id="prompt"><span id="promptText"></span><div id="holdBar"><div id="holdFill"></div></div></div>
 <div id="toast"></div>
+<div id="objective"><div id="objTitle"></div><div id="objSub"></div></div>
+<div id="compass"><div id="compassArrow">&#9650;</div><div id="compassDist"></div></div>
 <div id="dialog">
   <div id="dlgSpeaker"></div>
   <div id="dlgText"></div>
@@ -41,6 +43,7 @@
       <label><input type="radio" name="rv" value="visual"> Version B: picture only</label>
       <label><input type="radio" name="rv" value="both"> Both together</label>
     </fieldset>
+    <label class="guideopt"><input type="checkbox" id="guideChk" checked> Show the objective line and compass (switch off for a blind playtest)</label>
     <button id="startBtn">Start</button>
     <div class="controls desktop">
       <b>Move</b> W A S D &nbsp; <b>Look</b> mouse (click to capture) &nbsp; <b>Run</b> Shift<br>
@@ -77,6 +80,7 @@
 <script src="util.js"></script>
 <script src="characters.js"></script>
 <script src="dialogue.js"></script>
+<script src="topics.js"></script>
 <script src="state.js"></script>
 <script src="terrain.js"></script>
 <script src="world.js"></script>
@@ -87,6 +91,8 @@
 <script src="npcs.js"></script>
 <script src="return.js"></script>
 <script src="gameplay.js"></script>
+<script src="guide.js"></script>
+<script src="sentinel.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
