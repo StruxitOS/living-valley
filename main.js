@@ -62,6 +62,7 @@
     var sv = K.Save.peek();
     if (sv) { K.qs('contBtn').style.display = 'inline-block'; K.qs('contInfo').textContent = 'Saved game found: ' + K.Save.summary(sv); K.qs('startBtn').className = 'secondary'; K.qs('startBtn').textContent = 'New game'; }
     K.qs('contBtn').onclick = function () { startGame(true); };
+    K.qs('unstickBtn').onclick = function () { K.togglePause(false); if (!K.unstick()) { K.player.x = 0; K.player.z = 10; K.player.y = K.height(0, 10); } };
     K.qs('saveBtn').onclick = function () { K.Save.save(false); };
     K.qs('exportBtn').onclick = function () {
       K.qs('notesText').value = K.Save.exportCode(); K.qs('pause').classList.remove('show'); K.qs('notesPanel').classList.add('show');

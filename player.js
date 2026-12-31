@@ -131,6 +131,15 @@
   }
   function collides(x, z) { return K.blocked(x, z, P.radius) || peopleBlock(x, z) || tooSteep(x, z); }
 
+  K.unstick = function () {
+    for (var r = 1.5; r < 14; r += 1.5) for (var a = 0; a < 6.28; a += 0.5) {
+      var nx = P.x + Math.cos(a) * r, nz = P.z + Math.sin(a) * r;
+      if (!K.blocked(nx, nz, P.radius + 0.2) && Math.abs(K.height(nx, nz) - K.height(P.x, P.z)) < 0.6 && nx > K.bounds.x0 && nx < K.bounds.x1 && nz > K.bounds.z0 && nz < K.bounds.z1) {
+        P.x = nx; P.z = nz; P.y = K.height(nx, nz); K.HUD.toast('You were stuck. Moved you to open ground.', 2600); K.Log.event('unstuck'); return true;
+      }
+    }
+    return false;
+  };
   K.bounds = { x0: -95, x1: 150, z0: -128, z1: 62 };
 
   P.update = function (dt) {
@@ -139,7 +148,7 @@
       var lt = P.lookTarget, k = 1 - Math.pow(0.002, dt);
       P.yaw = K.angleLerp(P.yaw, lt.yaw, k); P.pitch = K.lerp(P.pitch, lt.pitch, k);
     }
-    var moving = false;
+    var moving = false, len0 = 0;
     if (!K.S.busy) {
       var f = 0, s = 0;
       if (In.keys['w'] || In.keys['arrowup']) f += 1;
@@ -149,6 +158,7 @@
       f += -In.joy.y; s += In.joy.x;
       var len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
+      len0 = len;
       var run = (In.keys['shift'] || len > 0.92 && K.touchMode) && len > 0.05 && K.Stats.canRun();
       var speed = (run ? 5.4 : 3.3);
       if (K.Stats.tired) speed *= 0.82;
@@ -180,6 +190,12 @@
     var dch = Math.abs(P.z - K.cz(P.x));
     P.inChannel = P.x > -54 && dch < 2.4;
     P.moving = moving;
+    // stuck guard: trying to move for 1.6 s without getting anywhere puts you on the nearest open ground
+    if (len0 > 0.05 && !K.S.busy && P.jh <= 0) {
+      if (Math.hypot(P.x - (P.lx || 0), P.z - (P.lz || 0)) < 0.03 * dt * 60) P.stuckT = (P.stuckT || 0) + dt; else P.stuckT = 0;
+    } else P.stuckT = 0;
+    P.lx = P.x; P.lz = P.z;
+    if (P.stuckT > 1.6) { P.stuckT = 0; K.unstick(); }
   };
 
   K.updateCamera = function (camera, time) {
