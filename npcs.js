@@ -14,20 +14,26 @@
     c.fillStyle = '#f4ead6'; c.font = 'bold 30px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(text, 128, 34);
     c.fillStyle = '#d7c59f'; c.font = '20px system-ui, sans-serif'; c.fillText(sub || '', 128, 60);
     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
-    sp.scale.set(1.9, 0.53, 1); sp.position.y = 2.55; sp.renderOrder = 10;
+    sp.scale.set(1.9, 0.53, 1); sp.position.y = 2.75; sp.renderOrder = 10;
     return sp;
   }
 
   var glowMat = new THREE.MeshBasicMaterial({ color: 0x5fe0c8 });
   var goldMat = new THREE.MeshBasicMaterial({ color: 0xf0c060 });
   var matCache = {};
-  function lam(hex) { if (!matCache[hex]) matCache[hex] = new THREE.MeshLambertMaterial({ color: hex }); return matCache[hex]; }
+  var toonGrad = (function () {
+    var d = new Uint8Array([70, 70, 70, 255, 140, 140, 140, 255, 205, 205, 205, 255, 255, 255, 255, 255]);
+    var t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+  })();
+  var outlineMat = new THREE.MeshBasicMaterial({ color: 0x1c120d, side: THREE.BackSide });
+  function lam(hex) { if (!matCache[hex]) matCache[hex] = new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGrad }); return matCache[hex]; }
 
   function add(g, geo, m, x, y, z, o) {
     var me = new THREE.Mesh(geo, m); me.position.set(x, y, z);
     if (o && o.rot) me.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
     if (o && o.sc) me.scale.set(o.sc[0], o.sc[1], o.sc[2]);
     me.castShadow = !(o && o.noshadow);
+    if (!(o && o.noshadow) && !(o && o.noline)) { var ol = new THREE.Mesh(geo, outlineMat); ol.scale.setScalar(1.09); me.add(ol); }
     g.add(me); return me;
   }
 
@@ -47,8 +53,8 @@
     var legs = [];
     [-0.11, 0.11].forEach(function (x) {
       var p = new THREE.Group(); p.position.set(x, 0.62, 0);
-      add(p, new THREE.CylinderGeometry(0.075, 0.065, 0.62, 7), skin, 0, -0.31, 0);
-      add(p, new THREE.BoxGeometry(0.13, 0.06, 0.22), dark, 0, -0.62, -0.04);
+      add(p, new THREE.CylinderGeometry(0.085, 0.075, 0.62, 8), skin, 0, -0.31, 0);
+      add(p, new THREE.SphereGeometry(0.1, 8, 6), dark, 0, -0.6, -0.04, { sc: [1, 0.6, 1.5] });
       body.add(p); legs.push(p);
     });
     // robe skirt, torso, shoulders
@@ -60,19 +66,21 @@
     add(body, new THREE.BoxGeometry(0.05, 0.5, 0.02), glowMat, -0.06, 1.28, -0.175, { rot: [0, 0, 0.5], noshadow: true });
     add(body, new THREE.BoxGeometry(0.2, 0.025, 0.02), goldMat, 0.04, 1.4, -0.17, { noshadow: true });
     // neck and head
-    add(body, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), skin, 0, 1.55, 0);
-    var head = new THREE.Group(); head.position.set(0, 1.7, 0); body.add(head);
+    add(body, new THREE.CylinderGeometry(0.07, 0.08, 0.1, 8), skin, 0, 1.55, 0);
+    var head = new THREE.Group(); head.position.set(0, 1.78, 0); head.scale.setScalar(1.45); body.add(head);
     add(head, new THREE.SphereGeometry(0.17, 14, 12), skin, 0, 0, 0, { sc: [0.92, 1.1, 0.95] });
     add(head, new THREE.SphereGeometry(0.035, 6, 6), skin, -0.165, -0.01, 0.0);       // ears
     add(head, new THREE.SphereGeometry(0.035, 6, 6), skin, 0.165, -0.01, 0.0);
     var eyeM = new THREE.MeshBasicMaterial({ color: 0x120c0a }), whiteM = new THREE.MeshBasicMaterial({ color: 0xf3ead8 });
     [-0.065, 0.065].forEach(function (x) {
-      add(head, new THREE.SphereGeometry(0.03, 8, 6), whiteM, x, 0.025, -0.145, { sc: [1.1, 0.7, 0.5], noshadow: true });
-      add(head, new THREE.SphereGeometry(0.018, 6, 6), eyeM, x, 0.025, -0.158, { noshadow: true });
-      add(head, new THREE.BoxGeometry(0.075, 0.016, 0.02), hairM, x, 0.072, -0.147, { rot: [0, 0, x < 0 ? 0.12 : -0.12], noshadow: true });
+      add(head, new THREE.SphereGeometry(0.043, 10, 8), whiteM, x * 1.05, 0.02, -0.14, { sc: [1, 1.2, 0.5], noshadow: true });
+      add(head, new THREE.SphereGeometry(0.027, 8, 8), eyeM, x * 1.05, 0.015, -0.153, { sc: [1, 1.2, 0.6], noshadow: true });
+      add(head, new THREE.SphereGeometry(0.01, 5, 5), whiteM, x * 1.05 + 0.01, 0.03, -0.17, { noshadow: true });
+      add(head, new THREE.BoxGeometry(0.08, 0.018, 0.02), hairM, x * 1.05, 0.095, -0.145, { rot: [0, 0, x < 0 ? 0.12 : -0.12], noshadow: true });
     });
     add(head, new THREE.ConeGeometry(0.026, 0.07, 6), skin, 0, -0.025, -0.158, { rot: [-1.2, 0, 0], noshadow: true });
-    add(head, new THREE.BoxGeometry(0.07, 0.014, 0.02), lam(0x3a1f18), 0, -0.088, -0.138, { noshadow: true });
+    add(head, new THREE.TorusGeometry(0.04, 0.009, 5, 10, 3.0), lam(0x3a1f18), 0, -0.065, -0.15, { rot: [0, 0, Math.PI + 0.07], noshadow: true });
+    [-0.1, 0.1].forEach(function (cx) { add(head, new THREE.SphereGeometry(0.03, 6, 5), new THREE.MeshBasicMaterial({ color: 0xd9735a, transparent: true, opacity: 0.35 }), cx, -0.04, -0.135, { sc: [1, 0.7, 0.4], noshadow: true }); });
     // hair / headwear
     var hs = look.hair || 'none';
     if (hs === 'wrap') {
@@ -110,8 +118,8 @@
     var arms = [];
     [-1, 1].forEach(function (sgn) {
       var p = new THREE.Group(); p.position.set(sgn * 0.27, 1.46, 0);
-      add(p, new THREE.CylinderGeometry(0.06, 0.05, 0.5, 7), robe, 0, -0.24, 0);
-      add(p, new THREE.SphereGeometry(0.05, 7, 6), skin, 0, -0.52, 0);
+      add(p, new THREE.CylinderGeometry(0.075, 0.065, 0.5, 8), robe, 0, -0.24, 0);
+      add(p, new THREE.SphereGeometry(0.075, 8, 7), skin, 0, -0.53, 0);
       add(p, new THREE.CylinderGeometry(0.065, 0.065, 0.05, 8), accent, 0, -0.38, 0, { noshadow: true });
       body.add(p); arms.push(p);
     });

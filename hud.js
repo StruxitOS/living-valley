@@ -58,7 +58,7 @@
     for (var i = H.barks.length - 1; i >= 0; i--) {
       var b = H.barks[i];
       if (now > b.until) { b.el.remove(); H.barks.splice(i, 1); continue; }
-      b.obj.getWorldPosition(v); v.y += 2.55;
+      b.obj.getWorldPosition(v); v.y += 2.75;
       var dx = v.x - camera.position.x, dz = v.z - camera.position.z;
       var dist = Math.hypot(dx, dz);
       v.project(camera);

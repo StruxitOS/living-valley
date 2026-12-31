@@ -1,10 +1,10 @@
-# The Living Valley, a Kesa prototype (version 2)
+# The Living Valley, a Kesa prototype (version 3: cartoon characters)
 
 You are Kensa, returning to Kesa's Hollow. The old water works at the west end of the dry river bed have been dead for forty years.
 Everything is built from simple shapes and placeholder writing. Names and dialogue are NOT canon.
 
 ## What is new in version 2
-- Characters now have faces, hair, outfits and a prop that says what they do. They walk and sway.
+- Characters are cartoon style: big heads, big eyes, smiles, chunky hands and feet, shaded in flat bands with a dark outline. They walk and sway.
 - Houses have patterned friezes, door arches and roof beams. A mosaic plaza, baobab-style trees, rocks and flag lines.
 - Conversations: after a character's opening lines, ask them about topics until you choose Leave. Their answers change after the Return, when the pump is stripped, and once the water runs.
 - An objective line and compass show what to do next. Switch them off on the start screen (or add `?guide=0`) for a blind playtest.
