@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Living Valley - A Kesa Prototype</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- in-game overlays -->
+<div id="crosshair"></div>
+<div id="ghostOverlay"></div>
+<div id="fadeOverlay"></div>
+<div id="barkLayer"></div>
+<div id="prompt"><span id="promptText"></span><div id="holdBar"><div id="holdFill"></div></div></div>
+<div id="toast"></div>
+<div id="dialog">
+  <div id="dlgSpeaker"></div>
+  <div id="dlgText"></div>
+  <div id="dlgChoices"></div>
+  <div id="dlgHint"></div>
+</div>
+
+<!-- touch controls -->
+<div id="joyBase"><div id="joyKnob"></div></div>
+<div id="btnInteract">E</div>
+<div id="btnMenu">&#9776;</div>
+
+<!-- start screen -->
+<div id="start" class="screen show">
+  <div class="card">
+    <div class="kicker">A KESA PROTOTYPE &middot; GREYBOX BUILD</div>
+    <h1>The Living Valley</h1>
+    <p class="lead">You are Kensa. You have come back along the dry river bed to Kesa's Hollow. The old water system at the west end has been dead for forty years.</p>
+    <p class="small">Everything here is a placeholder shape. This build tests the loop: find a broken system, understand it, repair it, watch the world respond. People are marked with their working names.</p>
+    <fieldset id="rvBox">
+      <legend>Tester setup: the unexplained event</legend>
+      <label><input type="radio" name="rv" value="audio" checked> Version A: sound only</label>
+      <label><input type="radio" name="rv" value="visual"> Version B: picture only</label>
+      <label><input type="radio" name="rv" value="both"> Both together</label>
+    </fieldset>
+    <button id="startBtn">Start</button>
+    <div class="controls desktop">
+      <b>Move</b> W A S D &nbsp; <b>Look</b> mouse (click to capture) &nbsp; <b>Run</b> Shift<br>
+      <b>Interact / continue</b> E &nbsp; <b>Menu</b> Esc
+    </div>
+    <div class="controls touchonly">
+      <b>Move</b> left thumb &nbsp; <b>Look</b> right thumb &nbsp; <b>Interact</b> E button
+    </div>
+  </div>
+</div>
+
+<!-- pause menu -->
+<div id="pause" class="screen">
+  <div class="card">
+    <h2>Paused</h2>
+    <button id="resumeBtn">Resume</button>
+    <button id="notesBtn" class="secondary">Session notes</button>
+    <button id="restartBtn" class="secondary">Restart</button>
+  </div>
+</div>
+
+<!-- session notes -->
+<div id="notesPanel" class="screen">
+  <div class="card wide">
+    <h2>Session notes</h2>
+    <p class="small">A record of what the player did. Copy it, then ask the four questions at the bottom before you explain anything.</p>
+    <textarea id="notesText" readonly></textarea>
+    <button id="copyBtn">Copy</button>
+    <button id="closeNotes" class="secondary">Back</button>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="src/util.js"></script>
+<script src="data/characters.js"></script>
+<script src="data/dialogue.js"></script>
+<script src="src/state.js"></script>
+<script src="src/terrain.js"></script>
+<script src="src/world.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/dialog.js"></script>
+<script src="src/player.js"></script>
+<script src="src/npcs.js"></script>
+<script src="src/return.js"></script>
+<script src="src/gameplay.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
