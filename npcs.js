@@ -165,6 +165,7 @@
   // gentle walk / idle limb animation
   function animate(o, now) {
     var u = o.group.userData; if (!u.legs) return;
+    if (K.Heroes && K.Heroes.tick(o, now)) return;
     var ph = now * 0.009 + o.x * 0.7;
     if (o.moving) {
       var sw = Math.sin(ph) * 0.55, sw2 = Math.sin(ph + Math.PI);
@@ -200,6 +201,7 @@
     g.position.set(n.x, K.height(n.x, n.z), n.z);
     K.scene.add(g);
     K.npcs[d.id] = n;
+    if (K.Heroes && K.Heroes.has(d.id)) K.Heroes.attach(n);
     return n;
   }
 
@@ -250,6 +252,7 @@
 
   function placeOn(o) {
     var y = K.height(o.x, o.z);
+    if (o.group.userData.glb) { o.group.position.set(o.x, y, o.z); o.group.rotation.y = o.yaw; animate(o, performance.now()); return; }
     var bob = o.moving ? Math.abs(Math.sin(performance.now() * 0.008 + o.x)) * 0.05 : Math.sin(performance.now() * 0.002 + o.x) * 0.008;
     o.group.position.set(o.x, y + bob, o.z);
     o.group.rotation.y = o.yaw;
