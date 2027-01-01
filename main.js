@@ -96,25 +96,26 @@
     K.qs('nameInput').addEventListener('keyup', function (e) { e.stopPropagation(); });
     K.qs('backName').onclick = function () { showStep('stepName'); renderChips(); };
     var CHARS = [
-      ['kensa', 'Kensa', 'Architect, 22', 'Returns to Kesa\u2019s Hollow to bring the old water system back to life.', true],
-      ['zuri', 'Zuri', 'Energy Keeper, 23', 'Turns scrap into power. Her work: light the valley.', true],
-      ['tano', 'Tano', 'Hydrologist, 21', 'Reads rivers and rain. Reads the land for water.', false],
-      ['lulu', 'Lulu', 'Mathematician, 20', 'Measures, maps and plans. Counts what the others miss.', false],
-      ['naledi', 'Naledi', 'Life Keeper, 24', 'Grows food and keeps the seeds. Farms, plants and animals.', false],
-      ['orion', 'Orion', 'Healer, 25', 'Treats the sick and teaches what keeps people well.', false],
-      ['aya', 'Aya', 'Rememberer, 21', 'Keeps the valley\u2019s records and what the old world knew.', false],
-      ['bokang', 'Bokang', 'Maker, 24', 'Forges tools and shields. Materials and building.', false],
-      ['lerato', 'Lerato', 'Navigator, 19', 'Finds the roads between villages. Routes and weather.', false],
-      ['katlego', 'Katlego', 'Connector, 22', 'Links the villages by signal and trade. Stalls and messages.', false],
-      ['thandiwe', 'Thandiwe', 'Strategist, 24', 'Plans for the whole valley. Organises people and supplies.', false],
-      ['azania', 'Azania', 'Unifier, 23', 'Brings villages together. Peace, trust and agreement.', false]
+      ['kensa', 'Kensa', 'Architect, 22', 'Returns to Kesa\u2019s Hollow to bring the old water system back to life.', 'Rebuilds old systems. Sees how they were meant to work.', 'Bring clean, safe water to every home.', true],
+      ['zuri', 'Zuri', 'Energy Keeper, 23', 'Turns scrap into power.', 'Builds generators and wiring from salvage.', 'Light the valley.', true],
+      ['tano', 'Tano', 'Hydrologist, 21', 'Reads rivers and rain.', 'Reads water, weather and the land.', 'Map the river and keep it flowing.', false],
+      ['lulu', 'Lulu', 'Mathematician, 20', 'Measures, maps and plans.', 'Measures anything. Spots patterns and flaws.', 'Plan the roads and the village layouts.', false],
+      ['naledi', 'Naledi', 'Life Keeper, 24', 'Grows food and keeps the seeds.', 'Grows food in poor soil.', 'Feed every village.', false],
+      ['orion', 'Orion', 'Healer, 25', 'Treats the sick and teaches what keeps people well.', 'Heals wounds and illness.', 'Open the clinic and stop the sickness.', false],
+      ['aya', 'Aya', 'Rememberer, 21', 'Keeps the valley\u2019s records.', 'Remembers and reads the old records.', 'Recover what the old world knew.', false],
+      ['bokang', 'Bokang', 'Maker, 24', 'Forges tools and shields.', 'Forges tools, shields and weapons.', 'Arm the valley and rebuild its tools.', false],
+      ['lerato', 'Lerato', 'Navigator, 19', 'Finds the roads between villages.', 'Finds routes and reads the weather.', 'Open the roads to the five villages.', false],
+      ['katlego', 'Katlego', 'Connector, 22', 'Links the villages by signal and trade.', 'Links people and trade by signal.', 'Connect the villages and restart the stalls.', false],
+      ['thandiwe', 'Thandiwe', 'Strategist, 24', 'Plans for the whole valley.', 'Plans supplies and defence.', 'Organise the valley against the raids.', false],
+      ['azania', 'Azania', 'Unifier, 23', 'Brings villages together.', 'Brings people to agreement.', 'Unite the six villages.', false]
     ];
     function renderChars() {
       var box = K.qs('charGrid'); box.innerHTML = '';
       CHARS.forEach(function (c) {
-        var d = document.createElement('button'); d.className = 'charCard' + (c[4] ? '' : ' locked'); d.type = 'button';
-        d.innerHTML = '<b>' + c[1] + '</b><span class="role">' + c[2] + '</span><span class="desc">' + c[3] + '</span>' + (c[4] ? '<span class="tag">Play</span>' : '<span class="tag soon">Coming soon</span>');
-        if (c[4]) d.onclick = function () { K.chosenCharacter = c[0]; startGame(false); };
+        var d = document.createElement('button'); d.className = 'charCard' + (c[6] ? '' : ' locked'); d.type = 'button';
+        d.innerHTML = '<img class="pic" alt="" src="portrait_' + c[0] + '.jpg"><div class="txt"><b>' + c[1] + '</b><span class="role">' + c[2] + '</span><span class="desc">' + c[3] + '</span>' +
+          '<span class="pw"><em>Power</em> ' + c[4] + '</span><span class="pw"><em>Goal</em> ' + c[5] + '</span>' + (c[6] ? '<span class="tag">Play</span>' : '<span class="tag soon">Coming soon</span>') + '</div>';
+        if (c[6]) d.onclick = function () { K.chosenCharacter = c[0]; startGame(false); };
         box.appendChild(d);
       });
     }

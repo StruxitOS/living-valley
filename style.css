@@ -265,3 +265,11 @@ body.preStart #btnView { display: none !important; }
 
 /* v14.1: VIEW sits beside MAP so it no longer covers the E button */
 #btnView { right: 86px; bottom: calc(16% + 64px); }
+
+/* v16: character cards with portraits, power and goal */
+#charGrid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); max-width: 760px; }
+.charCard { flex-direction: row; align-items: flex-start; gap: 12px; }
+.charCard .pic { width: 84px; height: 98px; object-fit: cover; border-radius: 8px; flex: none; background: #3a3e46; }
+.charCard .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.charCard .pw { font-size: 12.5px; line-height: 1.35; opacity: .92; } .charCard .pw em { font-style: normal; font-weight: 700; color: #e8c27a; margin-right: 4px; }
+.charCard.locked .pic { filter: saturate(.7); }
