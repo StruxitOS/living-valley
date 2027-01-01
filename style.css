@@ -273,3 +273,8 @@ body.preStart #btnView { display: none !important; }
 .charCard .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .charCard .pw { font-size: 12.5px; line-height: 1.35; opacity: .92; } .charCard .pw em { font-style: normal; font-weight: 700; color: #e8c27a; margin-right: 4px; }
 .charCard.locked .pic { filter: saturate(.7); }
+
+/* V17: weapon swap */
+#btnSwap { position: fixed; right: 170px; bottom: 14px; min-width: 66px; height: 34px; padding: 0 10px; border-radius: 17px; background: rgba(40,40,40,.55); border: 2px solid rgba(255,220,160,.8); color: #fff; display: none; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; z-index: 6; user-select: none; -webkit-user-select: none; touch-action: none; white-space: nowrap; }
+body.touch #btnSwap { display: flex; }
+@media (max-height: 520px) { #btnSwap { bottom: 10px; right: 166px; } }

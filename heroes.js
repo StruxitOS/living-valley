@@ -88,7 +88,7 @@
     clone.updateMatrixWorld(true);
     a.forEach(function (m, i) {
       var sk = m.skeleton, bones = sk.bones.map(function (bn) { return clone.getObjectByName(bn.name); });
-      b[i].bind(new THREE.Skeleton(bones, sk.boneInverses), b[i].matrixWorld);
+      b[i].bind(new THREE.Skeleton(bones, sk.boneInverses), m.bindMatrix);
     });
     return clone;
   }
@@ -140,6 +140,63 @@
     var want = P.moving ? 'walk' : 'idle';
     if (want !== PM.cur && PM.acts[want]) { var a = PM.acts[want], b = PM.acts[PM.cur]; a.reset().play(); if (b) a.crossFadeFrom(b, 0.25, false); PM.cur = want; }
     PM.mixer.update(dt);
+  };
+
+  // Ashen raiders: villager bodies in charcoal wraps with an ash-clay mask, carrying a weapon. The same model is cloned for each raider.
+  var RAIDER_LOOK = { raider: { id: 'vm2', sc: 0.98, wpn: 'knife' }, soldier: { id: 'vm1', sc: 1.08, wpn: 'sword' }, marksman: { id: 'vf2', sc: 1.0, wpn: 'gun' } };
+  function weaponMesh(kind, inv) {
+    var g = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: 0x8c9296 }), dark = new THREE.MeshLambertMaterial({ color: 0x2c2624 }), glowM = new THREE.MeshBasicMaterial({ color: 0x6fe0ff });
+    function part(geo, mat, x, y, z) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; }
+    if (kind === 'knife') { part(new THREE.BoxGeometry(0.035, 0.24, 0.012), steel, 0, 0.2, 0); part(new THREE.BoxGeometry(0.03, 0.1, 0.03), dark, 0, 0.03, 0); }
+    else if (kind === 'sword') { part(new THREE.BoxGeometry(0.05, 0.85, 0.014), steel, 0, 0.5, 0); part(new THREE.BoxGeometry(0.22, 0.04, 0.04), dark, 0, 0.08, 0); part(new THREE.BoxGeometry(0.035, 0.16, 0.035), dark, 0, -0.02, 0); }
+    else { part(new THREE.BoxGeometry(0.07, 0.1, 0.42), dark, 0, 0.12, 0.12); part(new THREE.BoxGeometry(0.04, 0.04, 0.3), steel, 0, 0.14, 0.4); part(new THREE.SphereGeometry(0.03, 6, 5), glowM, 0, 0.14, 0.56); part(new THREE.BoxGeometry(0.05, 0.14, 0.05), dark, 0, 0.02, 0.02); }
+    return g;
+  }
+  H.weaponMesh = weaponMesh;
+  H.buildRaider = function (type) {
+    var look = RAIDER_LOOK[type], grp = new THREE.Group(), cloths = [];
+    var proxy = { color: { setHex: function (hx) { cloths.forEach(function (m) { m.color.setHex(hx); }); } } };
+    grp.userData = { lift: 0, mat: proxy, base: 0x3a3634, cloths: cloths, moving: false };
+    if (!H.has(look.id)) return grp;
+    load(look.id, function (gltf) {
+      try {
+        var fake = { scene: null, animations: gltf.animations, _scale: look.sc }; fake._use = cloneSkinned(gltf.scene);
+        var holder = prepare(fake, look.id), root = holder.children[0]; grp.add(holder);
+        var head = null, hand = null;
+        root.traverse(function (o) {
+          if (o.isBone && o.name === 'Head') head = o; if (o.isBone && o.name === 'RightHand') hand = o;
+          if (o.isMesh) { var ms = Array.isArray(o.material) ? o.material : [o.material];
+            ms.forEach(function (m, i) { if (m && /_(A|B|C|S|sash|trim|lea|boot)$/.test(m.name || '')) { var c = m.clone(); c.color = new THREE.Color(0x3a3634); c.map = null; c.emissiveMap = null; if (c.emissive) c.emissive.setHex(0x000000); if (/_(trim|sash)$/.test(m.name)) c.color.setHex(0x23201e); cloths.push(c); if (Array.isArray(o.material)) o.material[i] = c; else o.material = c; } }); }
+        });
+        holder.updateMatrixWorld(true);
+        // Attach props to a bone using the bind pose: offsets are given in the group's own frame (x right, y up, z back), so the bone's own axes do not matter.
+        var tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+        function onBone(bone, mesh, wx, wy, wz, ry) {
+          var sc = new THREE.Vector3(); bone.getWorldScale(sc); var k = 1 / (sc.x || 1);
+          bone.getWorldPosition(tmpV); var at = tmpV.clone().add(new THREE.Vector3(wx, wy, wz)); bone.worldToLocal(at);
+          bone.getWorldQuaternion(tmpQ); mesh.quaternion.copy(tmpQ.invert()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry || 0, 0)));
+          mesh.scale.setScalar(k); mesh.position.copy(at); bone.add(mesh);
+        }
+        if (head) {
+          var mask = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshLambertMaterial({ color: 0xcfc9bc }));
+          mask.scale.set(1, 1.15, 0.9); onBone(head, mask, 0, 0.1, -0.02, Math.PI);
+          var slit = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.02), new THREE.MeshBasicMaterial({ color: 0x14100e })); onBone(head, slit, 0, 0.14, -0.14, Math.PI);
+          var band = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.02, 6, 16), new THREE.MeshLambertMaterial({ color: 0x3a3430 })); onBone(head, band, 0, 0.2, 0, 0); band.rotateX(Math.PI / 2);
+        }
+        if (hand) { var wm = weaponMesh(look.wpn); var wrap = new THREE.Group(); wrap.add(wm); wm.rotation.set(-Math.PI / 2, 0, 0); onBone(hand, wrap, 0, 0, 0, 0); grp.userData.wpn = wrap; }
+        var mixer = new THREE.AnimationMixer(root), acts = {};
+        gltf.animations.forEach(function (c) { var nm = c.name.toLowerCase(); var key = nm.indexOf('walk') >= 0 ? 'walk' : nm.indexOf('run') >= 0 ? 'run' : nm.indexOf('idle') >= 0 ? 'idle' : nm; acts[key] = mixer.clipAction(c); });
+        if (acts.idle) { acts.idle.play(); acts.idle.time = Math.random() * acts.idle.getClip().duration; }
+        grp.userData.glb = { mixer: mixer, acts: acts, cur: 'idle', last: performance.now(), holder: holder };
+      } catch (e) { console.warn('raider build failed', e); }
+    }, function () { });
+    return grp;
+  };
+  H.tickRaider = function (g, moving) {
+    var G = g.userData.glb; if (!G) return; var now = performance.now(), dt = Math.min(0.1, (now - G.last) / 1000); G.last = now;
+    var want = moving ? 'walk' : 'idle';
+    if (want !== G.cur && G.acts[want]) { var a = G.acts[want], b = G.acts[G.cur]; a.reset().play(); if (b) a.crossFadeFrom(b, 0.25, false); G.cur = want; }
+    G.mixer.update(dt);
   };
 
   // Called from npcs.js every frame. Returns true when a model handled the animation.

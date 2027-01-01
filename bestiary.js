@@ -13,5 +13,14 @@ window.KESA_DATA.bestiary = {
     danger: 'Slow club swing that hits for 16. It raises its arm and glows orange just before it swings.', tip: 'Raise the shield the moment it glows, or step back out of reach.' },
   spitter: { name: 'Sludge spitter', where: 'Stays back and throws mud.',
     weapon: 'Staff, so you must run up to it', hit: 'Two staff hits pop it.',
-    danger: 'Mud balls for 8 damage, about every three seconds.', tip: 'Block the mud with the shield, then close the gap.' }
+    danger: 'Mud balls for 8 damage, about every three seconds.', tip: 'Block the mud with the shield, then close the gap.' },
+  raider: { name: 'Ashen raider', where: 'Comes from the dry road in raids. Wears a grey clay mask.',
+    weapon: 'Any weapon. Spear keeps them at a distance', hit: 'Three or four hits drop one. It is knocked back and fades away.',
+    danger: 'Knife slashes for 8. If you ignore it, it goes for the filter or the generator.', tip: 'Fight them away from what they are trying to steal.' },
+  soldier: { name: 'Ashen soldier', where: 'Leads the later waves of a raid. Carries a long blade.',
+    weapon: 'Sword, hammer or arc gun', hit: 'Takes many hits. The forge hammer stuns it.',
+    danger: 'Sword cuts for 14 with a longer reach.', tip: 'Back off after it swings, then strike. Stun it with the hammer.' },
+  marksman: { name: 'Ashen marksman', where: 'Keeps its distance and fires arc bolts.',
+    weapon: 'Anything that closes the gap. Arc guns reach it', hit: 'Fragile. Two or three hits.',
+    danger: 'Arc bolts for 7 damage, and they hit the filter or generator too.', tip: 'Block the bolts with the shield, then run it down.' }
 };

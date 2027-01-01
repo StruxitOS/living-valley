@@ -28,20 +28,31 @@
     document.body.appendChild(d); el.shop = d; el.shList = K.qs('shList'); el.shMsg = K.qs('shMsg'); el.shMarks = K.qs('shMarks'); el.shTitle = K.qs('shTitle');
     K.qs('shClose').onclick = function () { Ec.closeShop(); };
   }
+  var curList = null;
+  function armItem(id, name, desc, price) { return { id: id, name: name, desc: desc, price: price, can: function () { return !K.Wraiths.owned(id) && (!K.Wraiths.WEAPONS[id].minLv || K.Stats.lv >= K.Wraiths.WEAPONS[id].minLv); }, buy: function () { S.weapons = S.weapons || {}; S.weapons[id] = true; S.weapon = id; } }; }
+  Ec.ARMS = [
+    armItem('knife', 'Knife', 'Quick and short. Swings fast.', 25),
+    armItem('sword', 'Sword', 'Steady strong cuts.', 60),
+    armItem('spear', 'Spear', 'Long reach. Keeps raiders back.', 55),
+    armItem('hammer', 'Forge hammer', 'Slow and heavy. Stuns what it hits.', 90),
+    armItem('pistol', 'Arc pistol', 'A spark gun built from salvage. Uses arc charges.', 140),
+    { id: 'rifle', name: 'Arc rifle', desc: 'Long range, rapid sparks. Needs level 5.', price: 260, can: function () { return !K.Wraiths.owned('rifle') && K.Stats.lv >= 5; }, buy: function () { S.weapons = S.weapons || {}; S.weapons.rifle = true; S.weapon = 'rifle'; }, lock: 'Level 5' },
+    { id: 'charges', name: 'Arc charges x10', desc: 'Ammunition for the arc guns.', price: 15, can: function () { return (S.charges || 0) < 60; }, buy: function () { S.charges = (S.charges || 0) + 10; } }
+  ];
   function drawShop() {
-    el.shMarks.textContent = S.marks + ' Marks'; el.shList.innerHTML = '';
-    SHOP.forEach(function (it) {
+    el.shMarks.textContent = S.marks + ' Marks' + (curList === Ec.ARMS ? '  \u00B7  Charges: ' + (S.charges || 0) : ''); el.shList.innerHTML = '';
+    (curList || SHOP).forEach(function (it) {
       var row = document.createElement('div'); row.className = 'shRow';
       var ok = it.can(), afford = S.marks >= it.price;
       row.innerHTML = '<div><b>' + it.name + '</b><small>' + it.desc + '</small></div>';
-      var b = document.createElement('button'); b.textContent = ok ? it.price + ' Marks' : 'Not needed'; b.disabled = !ok || !afford;
+      var b = document.createElement('button'); b.textContent = ok ? it.price + ' Marks' : (it.lock && !K.Wraiths.owned(it.id) ? 'Needs ' + it.lock : (curList === Ec.ARMS ? 'Owned' : 'Not needed')); b.disabled = !ok || !afford;
       if (ok && !afford) b.textContent = it.price + ' (short)';
       b.onclick = function () { if (!it.can() || S.marks < it.price) return; S.marks -= it.price; it.buy(); K.Stats.paint(); paint(); K.Audio.blip(); el.shMsg.textContent = 'Bought: ' + it.name + '.'; K.Log.event('bought', it.id); drawShop(); };
       row.appendChild(b); el.shList.appendChild(row);
     });
   }
-  Ec.openShop = function (title) {
-    if (open || S.busy) return; open = true; K.invOpen = true; el.shTitle.textContent = title; el.shMsg.textContent = S.marks ? 'Spend your Marks.' : 'You have no Marks yet. Carry water to homes or drive off wraiths to earn them.';
+  Ec.openShop = function (title, list) {
+    if (open || S.busy) return; open = true; curList = list || null; K.invOpen = true; el.shTitle.textContent = title; el.shMsg.textContent = S.marks ? 'Spend your Marks.' : 'You have no Marks yet. Carry water to homes or drive off wraiths to earn them.';
     el.shop.classList.add('show'); if (document.exitPointerLock) { try { document.exitPointerLock(); } catch (e) { } } drawShop(); K.Log.once('opened_shop');
   };
   Ec.closeShop = function () { if (!open) return; open = false; K.invOpen = false; el.shop.classList.remove('show'); K.noBagUntil = performance.now() + 500; K.Input.interactPressed = false; K.Input.interactHeld = false; K.lockPointer(); };
@@ -53,7 +64,7 @@
   Ec.servedCount = servedCount;
   Ec.GOAL = 6;
 
-  function canRest() { return S.flags.allServed && !S.flags.defended && !S.filterBroken && !K.Wraiths.def.active && K.Sky.night < 0.3 && S.cans <= 0 && S.boiled <= 0; }
+  function canRest() { if (K.Raids && K.Raids.restReady()) return true; if (K.Raids && K.Raids.stage() > 0) return false; return S.flags.allServed && !S.flags.defended && !S.filterBroken && !K.Wraiths.def.active && K.Sky.night < 0.3 && S.cans <= 0 && S.boiled <= 0; }
   function hearthLabel() {
     if (!S.waterClean) return null;
     if (canRest()) return { text: 'Rest by the fire until dusk', action: true, hold: 1.4 };
@@ -190,6 +201,7 @@
     K.regInteract({ id: 'hearth', pos: new THREE.Vector3(HEARTH.x, K.height(HEARTH.x, HEARTH.z) + 1, HEARTH.z), radius: 2.8, label: hearthLabel, onUse: function () { if (canRest()) { K.Sky.t = 0.78; K.HUD.toast('You rest until the light goes.', 2600); K.Log.event('rested_to_dusk'); } else if (burnable()) boil(); } });
     K.Economy.restore();
     if (K.Zuri) K.Zuri.build();
+    if (K.Raids) K.Raids.build();
   };
   // after a load: re-hide taken woodpiles, relight served homes
   Ec.restore = function () {

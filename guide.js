@@ -14,7 +14,7 @@
   // what to do next, from the state of the world. 'name' is what the hint line calls the place.
   G.current = function () {
     var S = K.S, R = K.refs, F = S.flags;
-    if (S.character === 'zuri' && K.Zuri) return K.Zuri.objective();
+    if (S.character === 'zuri' && K.Zuri) { var zro = K.Raids && S.raid && K.Raids.objective(); return zro || K.Zuri.objective(); }
     if (F.filterMission && !S.waterClean) {
       if (S.filterBuilt) return { t: 'The filter is working. Wait while the water clears.', s: '', target: null };
       var M = K.mission, n = M.count();
@@ -28,6 +28,7 @@
       };
       return { t: 'The water is black. Build a filter: ' + hints[next][0], s: 'Materials: ' + n + ' of 4  (talk to Orion if you want to know why)', target: M.mats[next].pos, name: hints[next][1] };
     }
+    var ro = K.Raids && S.raid && K.Raids.objective(); if (ro && S.waterClean && !(S.filterBroken && S.character !== 'zuri')) return ro;
     if (S.waterClean) {
       var E = K.Economy, n = E.servedCount(), goal = E.GOAL;
       if (!F.boilTaught) return { t: 'The water runs clear, but is it safe? Ask Orion.', s: 'Clear is not the same as clean.', target: K.npcs.orion.group.position, name: 'Orion' };

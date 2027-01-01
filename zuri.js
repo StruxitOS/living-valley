@@ -11,6 +11,8 @@
   function ZS() { var S = K.S; S.zuri = S.zuri || {}; S.zuri.cells = S.zuri.cells || {}; S.zuri.powered = S.zuri.powered || {}; return S.zuri; }
   function nCells() { var n = 0, c = ZS().cells; for (var k in c) if (c[k]) n++; return n; }
   function poweredCount() { var n = 0, p = ZS().powered; for (var k in p) if (p[k]) n++; return n; }
+  Z.GENPOS = { x: GEN[0], z: GEN[1] };
+  Z.relight = function () { K.households.forEach(function (h) { if (ZS().powered[h.name]) K.lamps.forEach(function (l) { if (Math.abs(l.x - h.x) < 5) l.forceOn = true; }); }); };
   function free(x, z) { for (var t = 0; t < 14 && K.blocked(x, z, 0.8); t++) { x += 1.6; z += 1.1; } return [x, z]; }
   function glow(c) { return new THREE.MeshBasicMaterial({ color: c }); }
 
@@ -25,7 +27,7 @@
     }
     p = free(COIL[0], COIL[1]); y = K.height(p[0], p[1]);
     coilMesh = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 8, 16), K.flat(0xb8693a)); coilMesh.position.set(p[0], y + 0.4, p[1]); coilMesh.rotation.x = Math.PI / 2.4; K.scene.add(coilMesh); coilMesh.userData.at = { x: p[0], z: p[1], y: y };
-    var gp = free(GEN[0], GEN[1]); GEN[0] = gp[0]; GEN[1] = gp[1]; var gy = K.height(GEN[0], GEN[1]);
+    var gp = free(GEN[0], GEN[1]); GEN[0] = gp[0]; GEN[1] = gp[1]; Z.GENPOS.x = gp[0]; Z.GENPOS.z = gp[1]; var gy = K.height(GEN[0], GEN[1]);
     genFrame = new THREE.Group(); genFrame.position.set(GEN[0], gy, GEN[1]);
     [[-0.6, -0.4], [0.6, -0.4], [-0.6, 0.4], [0.6, 0.4]].forEach(function (o) { var post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), K.flat(0x6a5a48)); post.position.set(o[0], 0.6, o[1]); genFrame.add(post); });
     var beam = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 1.0), K.flat(0x6a5a48)); beam.position.y = 1.2; genFrame.add(beam);

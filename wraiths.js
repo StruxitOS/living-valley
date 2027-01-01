@@ -95,17 +95,22 @@
     g.userData = { mat: m, base: 0x5a6b34, lift: 0, legs: legs }; return g;
   }
   function dark2() { return lam(0x1e2410); }
-  var MAKE = { wraith: makeWraith, crawler: makeCrawler, guard: makeGuard, spitter: makeSpitter };
+  var MAKE = { wraith: makeWraith, crawler: makeCrawler, guard: makeGuard, spitter: makeSpitter,
+    raider: function () { return K.Heroes.buildRaider('raider'); }, soldier: function () { return K.Heroes.buildRaider('soldier'); }, marksman: function () { return K.Heroes.buildRaider('marksman'); } };
   var STATS = {
     wraith: function () { return { hp: 30 + 5 * K.Stats.lv, sp: 3.1 + 0.15 * K.Stats.lv, xp: 25, marks: [5, 12] }; },
     crawler: function () { return { hp: 18, sp: 3.5, xp: 10, marks: [2, 5] }; },
     guard: function () { return { hp: 75 + 8 * K.Stats.lv, sp: 2.3, xp: 60, marks: [18, 26] }; },
-    spitter: function () { return { hp: 26, sp: 2.4, xp: 20, marks: [6, 10] }; }
+    spitter: function () { return { hp: 26, sp: 2.4, xp: 20, marks: [6, 10] }; },
+    raider: function () { return { hp: 26 + 3 * K.Stats.lv, sp: 3.7, xp: 22, marks: [6, 12] }; },
+    soldier: function () { return { hp: 55 + 6 * K.Stats.lv, sp: 3.0, xp: 45, marks: [12, 22] }; },
+    marksman: function () { return { hp: 28 + 3 * K.Stats.lv, sp: 2.7, xp: 35, marks: [10, 18] }; }
   };
+  var RC = { raider: { reach: 1.9, dmg: 8, cd: 1.0, drain: 2.2, label: 'an ashen raider' }, soldier: { reach: 2.8, dmg: 14, cd: 1.5, drain: 3.2, label: 'an ashen soldier' }, marksman: { reach: 0, dmg: 7, cd: 1.7, drain: 2.0, ranged: true, label: 'an arc bolt' } };
 
   function add(type, x, z, extra) {
     var g = MAKE[type](), st = STATS[type](); K.scene.add(g);
-    var e = { type: type, g: g, x: x, z: z, hp: st.hp, maxhp: st.hp, sp: st.sp, xp: st.xp, mk: st.marks, cd: 0, stun: 0, flash: 0, dead: false, fade: 1, ph: Math.random() * 6, wind: 0, def: !!(extra && extra.def), home: extra && extra.home };
+    var e = { type: type, g: g, x: x, z: z, hp: st.hp, maxhp: st.hp, sp: st.sp, xp: st.xp, mk: st.marks, cd: 0, stun: 0, flash: 0, dead: false, fade: 1, ph: Math.random() * 6, wind: 0, def: !!(extra && extra.def), raid: !!(extra && extra.raid), home: extra && extra.home };
     g.position.set(x, K.height(x, z) + g.userData.lift, z); W.list.push(e); return e;
   }
   W.spawn = function (type, x, z, extra) { return add(type, x, z, extra); };
@@ -132,6 +137,12 @@
     var disc = mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14), lam(0x7a4a2a), 0, 0, 0, sh); disc.rotation.x = Math.PI / 2;
     var ring = mesh(new THREE.TorusGeometry(0.27, 0.025, 5, 16), rim, 0, 0, 0.02, sh); mesh(new THREE.SphereGeometry(0.06, 6, 5), lam(0xd0b070), 0, 0, 0.04, sh);
     mesh(new THREE.SphereGeometry(0.09, 8, 6), lam(0xa8734a), 0, 0, 0, fist);
+    C.wpn = {};
+    ['knife', 'sword', 'gun'].forEach(function (k) { C.wpn[k] = K.Heroes.weaponMesh(k); });
+    var spear = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.9, 6), wood, 0, 0, 0, spear); mesh(new THREE.ConeGeometry(0.055, 0.32, 5), lam(0x9aa0a4), 0, 1.05, 0, spear); C.wpn.spear = spear;
+    var ham = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.95, 6), wood, 0, 0, 0, ham); mesh(new THREE.BoxGeometry(0.34, 0.2, 0.2), lam(0x4a4a4e), 0, 0.5, 0, ham); C.wpn.hammer = ham;
+    var rifle = K.Heroes.weaponMesh('gun'); rifle.scale.set(1, 1, 1.5); C.wpn.rifle = rifle; C.wpn.pistol = C.wpn.gun;
+    Object.keys(C.wpn).forEach(function (k) { C.wpn[k].traverse(function (m) { m.frustumCulled = false; }); C.wpn[k].visible = false; cam.add(C.wpn[k]); });
     [st, sh, fist].forEach(function (o) { o.traverse(function (m) { m.frustumCulled = false; }); o.visible = false; cam.add(o); });
     C.staff = st; C.shield = sh; C.fist = fist;
     // controls
@@ -148,6 +159,8 @@
       return b;
     }
     btn('btnStrike', 'STRIKE', function () { W.strike(); });
+    btn('btnSwap', 'SWAP', function () { W.swap(); });
+    document.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'r' && !e.repeat && K.started && !K.paused && !K.invOpen) W.swap(); });
     btn('btnBlock', 'BLOCK', function () { C.setBlock(true); }, function () { C.setBlock(false); });
   };
   C.setBlock = function (on) {
@@ -174,15 +187,50 @@
     return St.damage(dmg, label);
   };
 
+  // ---------- weapons ----------
+  // Bokang's forge sells these. Every melee weapon hits everything in its reach; the arc guns use charges and hit the first enemy you are aiming at.
+  W.WEAPONS = {
+    fists: { name: 'Fists', cd: 0.45, reach: 2.7, cone: 0.15, dmg: function (l) { return 7 + l; } },
+    staff: { name: 'Ironwood staff', cd: 0.45, reach: 2.7, cone: 0.15, dmg: function (l) { return 16 + 2 * l + (S.staffBound ? 8 : 0); } },
+    knife: { name: 'Knife', cd: 0.28, reach: 2.1, cone: 0.1, dmg: function (l) { return 10 + 1.5 * l; } },
+    sword: { name: 'Sword', cd: 0.5, reach: 2.8, cone: 0.1, dmg: function (l) { return 18 + 2.5 * l; } },
+    spear: { name: 'Spear', cd: 0.62, reach: 4.3, cone: 0.55, dmg: function (l) { return 16 + 2 * l; } },
+    hammer: { name: 'Forge hammer', cd: 0.95, reach: 2.6, cone: 0.1, stun: 1.4, dmg: function (l) { return 28 + 3 * l; } },
+    pistol: { name: 'Arc pistol', cd: 0.55, range: 26, gun: true, dmg: function (l) { return 14 + 2 * l; } },
+    rifle: { name: 'Arc rifle', cd: 0.22, range: 34, gun: true, minLv: 5, dmg: function (l) { return 9 + 1.5 * l; } }
+  };
+  W.owned = function (id) { S = K.S; return id === 'fists' || (id === 'staff' ? !!S.staff : !!(S.weapons && S.weapons[id])); };
+  W.current = function () { S = K.S; var id = S.weapon || (S.staff ? 'staff' : 'fists'); return W.owned(id) ? id : (S.staff ? 'staff' : 'fists'); };
+  W.equip = function (id) { S = K.S; if (!W.WEAPONS[id] || !W.owned(id)) return false; S.weapon = id; K.HUD.toast(W.WEAPONS[id].name + ' equipped.', 1400); return true; };
+  W.swap = function () {
+    var order = ['fists', 'staff', 'knife', 'sword', 'spear', 'hammer', 'pistol', 'rifle'].filter(W.owned), i = order.indexOf(W.current());
+    if (order.length < 2) { K.HUD.toast('You carry only one weapon. Bokang\u2019s forge sells more.', 1800); return; }
+    W.equip(order[(i + 1) % order.length]);
+  };
+  var tracers = [];
+  function tracer(x0, y0, z0, x1, y1, z1) {
+    var L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, L), new THREE.MeshBasicMaterial({ color: 0x7fe6ff }));
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.lookAt(x1, y1, z1); K.scene.add(m); tracers.push({ m: m, t: 0.09 });
+  }
   W.strike = function () {
     S = K.S; if (!K.started || K.paused || K.invOpen || S.busy || K.Dialog.active || K.QTE.active || K.Stats.down || W.cd > 0 || C.blocking) return;
-    var St = K.Stats;
-    W.cd = 0.45; C.strikeT = 0.3; K.Audio.thud && K.Audio.thud();
-    var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = S.staff ? 16 + 2 * St.lv + (S.staffBound ? 8 : 0) : 7 + St.lv, hit = false;
+    var St = K.Stats, id = W.current(), wp = W.WEAPONS[id];
+    if (wp.gun && (S.charges || 0) <= 0) { K.HUD.toast('Out of arc charges. Buy more at Bokang\u2019s forge.', 1800); W.cd = 0.3; return; }
+    W.cd = wp.cd; C.strikeT = wp.gun ? 0.12 : 0.3; K.Audio.thud && K.Audio.thud();
+    var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = wp.dmg(St.lv), hit = false;
+    if (wp.gun) {
+      S.charges--; var best = null, bd = 1e9;
+      W.list.forEach(function (w) { if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); if (d > wp.range || d < 0.5) return; var dot = (dx * fx + dz * fz) / d; if (dot < 0.965 || d > bd) return; best = w; bd = d; });
+      var ex = P.x + fx * (best ? bd : 18), ez = P.z + fz * (best ? bd : 18), ey = P.y + 1.3 - Math.sin(P.pitch) * (best ? bd : 18);
+      tracer(P.x + fx * 0.5, P.y + 1.3, P.z + fz * 0.5, ex, ey, ez);
+      if (best) { hit = true; best.hp -= dmg * (best.stun > 0 ? 2 : 1); best.flash = 0.18; if (best.type !== 'guard') { best.x += fx * 0.5; best.z += fz * 0.5; } if (best.hp <= 0) kill(best); }
+      if (hit) K.Log.event('strike_hit'); return;
+    }
     W.list.forEach(function (w) {
-      if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz), reach = w.type === 'guard' ? 3.0 : 2.7;
-      if (d > reach || (d > 0.9 && (dx * fx + dz * fz) / d < 0.15)) return;
-      hit = true; w.hp -= dmg * (w.stun > 0 ? 2 : 1); w.flash = 0.18; if (w.type !== 'guard') { w.x += dx / Math.max(d, 0.1) * 1.4; w.z += dz / Math.max(d, 0.1) * 1.4; }
+      if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz), reach = wp.reach + (w.type === 'guard' ? 0.3 : 0);
+      if (d > reach || (d > 0.9 && (dx * fx + dz * fz) / d < wp.cone)) return;
+      hit = true; w.hp -= dmg * (w.stun > 0 ? 2 : 1); w.flash = 0.18; if (wp.stun) w.stun = Math.max(w.stun, wp.stun);
+      if (w.type !== 'guard') { w.x += dx / Math.max(d, 0.1) * (wp.stun ? 2.0 : 1.4); w.z += dz / Math.max(d, 0.1) * (wp.stun ? 2.0 : 1.4); }
       if (w.hp <= 0) kill(w);
     });
     if (hit) K.Log.event('strike_hit');
@@ -243,7 +291,7 @@
     var cap = night > 0.55 ? Math.min(5, 2 + Math.floor(St.lv / 2)) : 0; W.spawnT = (W.spawnT || 0) - dt;
     var nWr = W.list.filter(function (w) { return w.type === 'wraith' && !w.dead; }).length;
     if (cap && S.knowledge && nWr < cap && W.spawnT <= 0) { W.spawnT = 3 + Math.random() * 3; trySpawnWraith(); }
-    if (S.waterClean) updateDefence(dt);
+    if (S.waterClean) { updateDefence(dt); if (K.Raids) K.Raids.update(dt); }
     // filter health drives the water colour once the defence has begun or the filter broke
     if (S.waterClean && (W.def.active || S.filterBroken || S.flags.defended || S.filterHP < 100)) {
       var target = K.clamp(S.filterHP / 100, 0, 1); K.waterClarity = K.lerp(K.waterClarity === undefined ? 1 : K.waterClarity, target, Math.min(1, dt * 0.6));
@@ -285,6 +333,22 @@
           if (w.wind <= 0) { w.wind = 0; w.cd = 2.4; U.arm.rotation.x = 0.9; if (K.dist(w.x, w.z, P.x, P.z) < 3.0 && !St.down) K.Combat.incoming(w, 16, 'a Rust Guard'); } }
         else { U.arm.rotation.x = K.lerp(U.arm.rotation.x, 0, dt * 6); if (U.mat.emissive) U.mat.emissive.setHex(w.stun > 0 ? 0x2a4a88 : 0x000000); }
         w.g.position.set(w.x, K.height(w.x, w.z), w.z); w.g.rotation.y = Math.atan2(-dx, -dz);
+      } else if (RC[w.type]) {
+        var rc = RC[w.type], tg = W.raidTarget, chase = d < 11 && !St.down, tx2 = chase || !tg ? P.x : tg.x, tz2 = chase || !tg ? P.z : tg.z;
+        var tdx2 = tx2 - w.x, tdz2 = tz2 - w.z, td2 = Math.hypot(tdx2, tdz2) || 1, mv = 0;
+        if (rc.ranged) mv = chase ? (d > 13 ? 1 : d < 8 ? -1 : 0) : (td2 > 10 ? 1 : 0); else mv = td2 > (chase ? rc.reach - 0.4 : 2.4) ? 1 : 0;
+        if (sp && mv) { var slow = W.slow || 1, nx2 = w.x + tdx2 / td2 * sp * mv * slow * dt, nz2 = w.z + tdz2 / td2 * sp * mv * slow * dt; if (!K.blocked(nx2, nz2, 0.4)) { var c2 = clampB(nx2, nz2); w.x = c2[0]; w.z = c2[1]; } }
+        w.moving = !!(sp && mv);
+        if (w.swing > 0) w.swing -= dt;
+        if (!rc.ranged) {
+          if (chase && d < rc.reach && w.cd <= 0 && !St.down && !w.stun) { w.cd = rc.cd; w.swing = 0.3; K.Combat.incoming(w, rc.dmg, rc.label); }
+          else if (!chase && tg && td2 < 2.8) tg.drain(rc.drain * dt);
+        } else if (w.cd <= 0 && !w.stun && ((chase && d < 22) || (!chase && tg && td2 < 13))) {
+          w.cd = rc.cd; w.swing = 0.2; bolt(w, tx2, tz2, chase); if (!chase && tg) tg.drain(rc.drain);
+        }
+        w.g.position.set(w.x, K.height(w.x, w.z), w.z); w.g.rotation.y = Math.atan2(-tdx2, -tdz2);
+        if (U.wpn) U.wpn.children[0].rotation.x = -Math.PI / 2 - (w.swing > 0 ? 1.7 * Math.sin(w.swing / 0.3 * Math.PI) : 0);
+        K.Heroes.tickRaider(w.g, w.moving);
       } else if (w.type === 'spitter') {
         var want = d > 13 ? 1 : d < 8 ? -1 : 0;
         if (sp && want) { w.x += dx / d * sp * want * dt; w.z += dz / d * sp * want * dt; var cc = clampB(w.x, w.z); w.x = cc[0]; w.z = cc[1]; }
@@ -297,14 +361,20 @@
     }
     // mud balls
     for (var s = W.shots.length - 1; s >= 0; s--) {
-      var b = W.shots[s]; b.t += dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.vy -= 2.5 * dt;
+      var b = W.shots[s]; b.t += dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; if (!b.flat) b.vy -= 2.5 * dt;
       var ph = Math.hypot(b.m.position.x - P.x, b.m.position.z - P.z), py = Math.abs(b.m.position.y - (P.y + 1.2));
-      if (ph < 0.9 && py < 1.0 && !St.down) { K.Combat.incoming(null, 8, 'sludge', b.m.position.x - b.vx, b.m.position.z - b.vz); kill_shot(s); }
+      if (ph < 0.9 && py < 1.0 && !St.down) { K.Combat.incoming(null, b.dmg || 8, b.label || 'sludge', b.m.position.x - b.vx, b.m.position.z - b.vz); kill_shot(s); }
       else if (b.t > 3 || b.m.position.y < K.height(b.m.position.x, b.m.position.z)) kill_shot(s);
     }
+    for (var ti = tracers.length - 1; ti >= 0; ti--) { tracers[ti].t -= dt; if (tracers[ti].t <= 0) { K.scene.remove(tracers[ti].m); tracers.splice(ti, 1); } }
     // player's held items
     C.update(dt);
   };
+  function bolt(w, tx, tz, atPlayer) {
+    var P = K.player, ox = w.x, oz = w.z, oy = K.height(w.x, w.z) + 1.35, ty = atPlayer ? P.y + 1.2 : K.height(tx, tz) + 1.0, dx = tx - ox, dz = tz - oz, dy = ty - oy, L = Math.hypot(dx, dz, dy) || 1, v = 17;
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshBasicMaterial({ color: 0x7fe6ff })); m.position.set(ox, oy, oz); K.scene.add(m);
+    W.shots.push({ m: m, vx: dx / L * v, vy: dy / L * v, vz: dz / L * v, t: 0, dmg: 7, label: 'an arc bolt', flat: true });
+  }
   function spit(w) {
     var P = K.player, m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), lam(0x6a7a30, 0x203010)), ox = w.x, oz = w.z, oy = K.height(w.x, w.z) + 1.0;
     var tx = P.x, tz = P.z, ty = P.y + 1.2, dx = tx - ox, dz = tz - oz, dy = ty - oy, L = Math.hypot(dx, dz, dy), v = 10;
@@ -326,6 +396,18 @@
     var b = C.blocking ? 1 : 0, bump = Math.max(0, C.bump || 0) * 1.5;
     C.shield.scale.setScalar(0.5 + b * 0.2); C.shield.position.set(-0.46 + b * 0.38, -0.36 + b * 0.2, -0.78 + b * 0.04 + bump * 0.3); C.shield.rotation.set(0.1, 0.3 - b * 0.3, 0);
     if (!has) { C.staff.visible = false; }
+    var cur = W.current(); var sb = document.getElementById('btnSwap'); if (sb) { var lab = W.WEAPONS[cur].name.split(' ').pop().toUpperCase() + (W.WEAPONS[cur].gun ? ' \u00B7 ' + (S.charges || 0) : ''); if (sb.textContent !== lab) sb.textContent = lab; }
+    var vm = cur === 'pistol' ? C.wpn.pistol : C.wpn[cur];
+    Object.keys(C.wpn).forEach(function (k) { C.wpn[k].visible = false; });
+    if (cur !== 'staff' && cur !== 'fists') { C.staff.visible = false; C.fist.visible = false; }
+    if (cur === 'fists') { C.staff.visible = false; C.fist.visible = sw > 0.02; }
+    if (vm && !K.thirdPerson) {
+      vm.visible = true;
+      var gun = cur === 'pistol' || cur === 'rifle', rec = gun ? sw * 0.08 : 0;
+      if (gun) { vm.position.set(0.3, -0.3, -0.5 + rec); vm.rotation.set(0, Math.PI, 0); }
+      else { vm.position.set(0.42 - sw * 0.18, -0.4 + sw * 0.12, -0.7 - sw * 0.2); vm.rotation.set(-0.3 - sw * 1.25, 0, 0.25 - sw * 0.5); }
+      if (cur === 'knife') vm.scale.setScalar(1.3); else if (cur === 'sword') vm.scale.setScalar(0.9); else if (cur === 'hammer') vm.scale.setScalar(0.8); else if (cur === 'spear') vm.scale.setScalar(0.7);
+    }
   };
   W.clear = function () { W.list.forEach(remove); W.list.length = 0; W.shots.forEach(function (b) { K.scene.remove(b.m); }); W.shots.length = 0; W.def.active = false; };
   W.init = function () {
