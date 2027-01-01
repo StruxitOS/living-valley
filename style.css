@@ -262,3 +262,6 @@ body.touch #dialog { bottom: 8px; right: 8px; width: min(430px, calc(100vw - 16p
 body.touch #btnView { display: flex; }
 body.preStart #btnView { display: none !important; }
 #mapKey .bld { background: #ece0c4; border-radius: 2px; }
+
+/* v14.1: VIEW sits beside MAP so it no longer covers the E button */
+#btnView { right: 86px; bottom: calc(16% + 64px); }
