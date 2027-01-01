@@ -189,10 +189,11 @@
     buildStalls(); buildLore(); buildHearth(); buildWood(); buildHouseholdInteracts(); buildFillPoint();
     K.regInteract({ id: 'hearth', pos: new THREE.Vector3(HEARTH.x, K.height(HEARTH.x, HEARTH.z) + 1, HEARTH.z), radius: 2.8, label: hearthLabel, onUse: function () { if (canRest()) { K.Sky.t = 0.78; K.HUD.toast('You rest until the light goes.', 2600); K.Log.event('rested_to_dusk'); } else if (burnable()) boil(); } });
     K.Economy.restore();
+    if (K.Zuri) K.Zuri.build();
   };
   // after a load: re-hide taken woodpiles, relight served homes
   Ec.restore = function () {
-    S = K.S; woodPiles.forEach(function (p, i) { p.taken = !!S.woodTaken[i]; p.g.visible = !p.taken; });
+    S = K.S; if (K.Zuri && K.Zuri.restore) K.Zuri.restore(); woodPiles.forEach(function (p, i) { p.taken = !!S.woodTaken[i]; p.g.visible = !p.taken; });
     K.households.forEach(function (h) { h.served = !!S.served[h.name]; }); Ec.lampsForServed(); paint();
   };
   Ec.update = function (dt) {

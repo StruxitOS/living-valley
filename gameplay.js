@@ -117,7 +117,7 @@
       var n = K.npcs[d.id];
       reg({
         id: 'npc_' + d.id, pos: n.group.position, radius: 2.7,
-        label: function () { return { text: 'Talk to ' + (d.isElder ? 'the elder' : d.name), action: true }; },
+        label: function () { if (K.S.character === d.id) return null; return { text: 'Talk to ' + (d.isElder ? 'the elder' : d.name), action: true }; },
         onUse: function () { talk(d.id); }
       });
     });

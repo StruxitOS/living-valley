@@ -14,6 +14,7 @@
   // what to do next, from the state of the world. 'name' is what the hint line calls the place.
   G.current = function () {
     var S = K.S, R = K.refs, F = S.flags;
+    if (S.character === 'zuri' && K.Zuri) return K.Zuri.objective();
     if (F.filterMission && !S.waterClean) {
       if (S.filterBuilt) return { t: 'The filter is working. Wait while the water clears.', s: '', target: null };
       var M = K.mission, n = M.count();

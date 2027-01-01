@@ -27,6 +27,8 @@
       xpGiven: {},               // XP already paid
       side: {},                  // optional goals completed
       journal: [],               // main goals seen: { text, done }
+      character: 'kensa',         // who the player is: 'kensa' or 'zuri'
+      zuri: {},                  // Zuri's power story
       busy: false                // controls locked (Return event, door, etc.)
     };
   };

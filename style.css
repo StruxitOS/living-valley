@@ -243,3 +243,13 @@ body.preStart #btnMap { display: none !important; }
 #mapKey { font-size: 12px; margin: 8px 0 4px; opacity: .85; }
 #mapKey .k { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: -1px; }
 #mapKey .me { background: #fff; border: 2px solid #c0392b; } #mapKey .npc { background: #d9a441; } #mapKey .home { background: #e8d8b0; } #mapKey .ok { background: #7fd08a; } #mapKey .obj { border: 2px solid #ffd24a; }
+
+/* v13: choose your character */
+#stepChar { max-height: 100dvh; overflow-y: auto; padding-bottom: 24px; }
+#charGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 6px; max-width: 720px; }
+.charCard { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 11px; border-radius: 10px; border: 1px solid rgba(232,194,122,.5); background: rgba(232,194,122,.1); color: #f4ead6; font: inherit; cursor: pointer; }
+.charCard b { font-size: 16px; } .charCard .role { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; } .charCard .desc { font-size: 12.5px; line-height: 1.35; opacity: .9; }
+.charCard .tag { margin-top: 4px; font-size: 11px; font-weight: 700; color: #e8c27a; } .charCard .tag.soon { color: #aaa; font-weight: 400; }
+.charCard.locked { border-color: rgba(244,234,214,.15); background: rgba(255,255,255,.03); cursor: default; opacity: .6; }
+.charCard { background: rgba(28,20,13,.88); } .charCard.locked { background: rgba(22,16,11,.85); opacity: .75; }
+.charCard .tag, .charCard .tag.soon { border: 0; padding: 0; background: none; }

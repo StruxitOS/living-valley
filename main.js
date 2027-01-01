@@ -64,7 +64,7 @@
       var inp = document.querySelector('input[name=rv][value=' + rv + ']'); if (inp) inp.checked = true;
     }
     // ---- title -> name -> start ----
-    var stepEls = ['stepTitle', 'stepName', 'stepGo'];
+    var stepEls = ['stepTitle', 'stepName', 'stepChar', 'stepGo'];
     function showStep(id) { stepEls.forEach(function (s) { K.qs(s).classList.toggle('show', s === id); }); }
     document.body.classList.add('preStart'); var skyT0 = K.Sky.t; K.titleMode = true; K.Sky.hold = true; K.Sky.t = 0.735;      // golden dusk behind the title
     var drumsTimer = null;
@@ -95,10 +95,34 @@
     K.qs('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') goName(); e.stopPropagation(); });
     K.qs('nameInput').addEventListener('keyup', function (e) { e.stopPropagation(); });
     K.qs('backName').onclick = function () { showStep('stepName'); renderChips(); };
+    var CHARS = [
+      ['kensa', 'Kensa', 'Architect, 22', 'Returns to Kesa\u2019s Hollow to bring the old water system back to life.', true],
+      ['zuri', 'Zuri', 'Energy Keeper, 23', 'Turns scrap into power. Her work: light the valley.', true],
+      ['tano', 'Tano', 'Hydrologist, 21', 'Reads rivers and rain. Reads the land for water.', false],
+      ['lulu', 'Lulu', 'Mathematician, 20', 'Measures, maps and plans. Counts what the others miss.', false],
+      ['naledi', 'Naledi', 'Life Keeper, 24', 'Grows food and keeps the seeds. Farms, plants and animals.', false],
+      ['orion', 'Orion', 'Healer, 25', 'Treats the sick and teaches what keeps people well.', false],
+      ['aya', 'Aya', 'Rememberer, 21', 'Keeps the valley\u2019s records and what the old world knew.', false],
+      ['bokang', 'Bokang', 'Maker, 24', 'Forges tools and shields. Materials and building.', false],
+      ['lerato', 'Lerato', 'Navigator, 19', 'Finds the roads between villages. Routes and weather.', false],
+      ['katlego', 'Katlego', 'Connector, 22', 'Links the villages by signal and trade. Stalls and messages.', false],
+      ['thandiwe', 'Thandiwe', 'Strategist, 24', 'Plans for the whole valley. Organises people and supplies.', false],
+      ['azania', 'Azania', 'Unifier, 23', 'Brings villages together. Peace, trust and agreement.', false]
+    ];
+    function renderChars() {
+      var box = K.qs('charGrid'); box.innerHTML = '';
+      CHARS.forEach(function (c) {
+        var d = document.createElement('button'); d.className = 'charCard' + (c[4] ? '' : ' locked'); d.type = 'button';
+        d.innerHTML = '<b>' + c[1] + '</b><span class="role">' + c[2] + '</span><span class="desc">' + c[3] + '</span>' + (c[4] ? '<span class="tag">Play</span>' : '<span class="tag soon">Coming soon</span>');
+        if (c[4]) d.onclick = function () { K.chosenCharacter = c[0]; startGame(false); };
+        box.appendChild(d);
+      });
+    }
     K.qs('startBtn').onclick = function () {
       if (K.Save.peek() && !confirm('Start a new game as ' + K.Save.displayName + '? Your saved progress under this name will be replaced the next time the game saves.')) return;
-      startGame(false);
+      renderChars(); showStep('stepChar');
     };
+    K.qs('backGo').onclick = function () { showStep('stepGo'); };
     K.qs('contBtn').onclick = function () { startGame(true); };
     if (K.params.get('fresh')) K.Save.clear();
     K.initialSkyT = skyT0;
@@ -149,11 +173,13 @@
     K.Audio.init();
     document.body.classList.remove('preStart'); K.titleMode = false; K.Sky.hold = false; if (K.initialSkyT !== undefined) K.Sky.t = K.initialSkyT;
     var snap = cont ? K.Save.peek() : null;
-    if (!cont) K.Save.clear();
+    if (!cont) { K.Save.clear(); K.S.character = K.chosenCharacter || K.params.get('char') || 'kensa'; if (K.S.character !== 'zuri') K.S.character = 'kensa'; }
     if (snap) { try { K.Save.apply(snap); } catch (err) { K.Save.clear(); K.S = K.S; K.showError('Saved game could not be loaded (' + err.message + '). Starting fresh.'); location.search = '?fresh=1'; return; } }
     if (K.Audio.ctx && K.Audio.ctx.state === 'suspended') K.Audio.ctx.resume();
     K.started = true; K.paused = false;
     K.qs('start').classList.remove('show');
+    if (K.Zuri) K.Zuri.applyCharacter();
+    if (K.S.character === 'zuri' && !snap) setTimeout(function () { K.HUD.toast('You are Zuri. The valley has water plans, but no power. Start with the batteries in the east ruin.', 6500); }, 900);
     K.lockPointer();
     K.Log.event('session_start', snap ? 'continued' : 'new');
     K.Stats.paint(); K.Inventory.checkSide(); K.Guide.update();
