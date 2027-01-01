@@ -5,7 +5,7 @@
   var THREE = window.THREE;
   var H = K.Heroes = {};
   // height in metres the model is scaled to; the file names are <id>_full.glb and _light.glb
-  var HEROES = { tano: { height: 1.78 }, zuri: { height: 1.68 }, kensa: { height: 1.70 }, lulu: { height: 1.62 }, naledi: { height: 1.68 }, aya: { height: 1.64 }, lerato: { height: 1.66 }, thandiwe: { height: 1.78 }, orion: { height: 1.86 }, bokang: { height: 1.76 }, katlego: { height: 1.75 }, azania: { height: 1.70 } };
+  var HEROES = { tano: { height: 1.78 }, zuri: { height: 1.68 }, kensa: { height: 1.70 }, elder: { height: 1.64 }, vm1: { height: 1.72 }, vm2: { height: 1.78 }, vf1: { height: 1.60 }, vf2: { height: 1.66 }, lulu: { height: 1.62 }, naledi: { height: 1.68 }, aya: { height: 1.64 }, lerato: { height: 1.66 }, thandiwe: { height: 1.78 }, orion: { height: 1.86 }, bokang: { height: 1.76 }, katlego: { height: 1.75 }, azania: { height: 1.70 } };
   var cache = {};
 
   H.has = function (id) { return !!HEROES[id] && !!THREE.GLTFLoader && !K.noHeroes; };
@@ -13,7 +13,7 @@
   function load(id, cb, fail) {
     var tier = K.light ? 'light' : 'full';
     var key = id + tier;
-    if (cache[key]) { cache[key].push(cb); return; }
+    if (cache[key]) { if (cache[key].done) cb(cache[key].done); else cache[key].push(cb); return; }
     cache[key] = [cb];
     new THREE.GLTFLoader().load('' + id + '_' + tier + '.glb', function (gltf) {
       var l = cache[key]; cache[key] = { done: gltf }; l.forEach(function (f) { f(gltf); });
@@ -21,7 +21,7 @@
   }
 
   function prepare(gltf, id) {
-    var model = gltf.scene, h = HEROES[id].height;
+    var model = gltf._use || gltf.scene, h = HEROES[id].height * (gltf._scale || 1);
     // measure the bind pose from the bones (a SkinnedMesh bounding box is unreliable)
     model.updateMatrixWorld(true);
     var minY = 1e9, maxY = -1e9, v = new THREE.Vector3();
@@ -70,6 +70,40 @@
         n.hasModel = true;
       } catch (e) { console.warn('hero attach failed', id, e); }
     }, function (err) { console.warn('hero model not loaded (' + id + '): procedural figure kept'); });
+  };
+
+  // Rig-safe clone of a skinned model (three r149 has no SkeletonUtils in the classic build)
+  function cloneSkinned(src) {
+    var clone = src.clone(true), a = [], b = [];
+    src.traverse(function (o) { if (o.isSkinnedMesh) a.push(o); });
+    clone.traverse(function (o) { if (o.isSkinnedMesh) b.push(o); });
+    clone.updateMatrixWorld(true);
+    a.forEach(function (m, i) {
+      var sk = m.skeleton, bones = sk.bones.map(function (bn) { return clone.getObjectByName(bn.name); });
+      b[i].bind(new THREE.Skeleton(bones, sk.boneInverses), b[i].matrixWorld);
+    });
+    return clone;
+  }
+
+  // Villagers share a few models. Each one gets its own cloned rig and its own animation mixer.
+  H.attachVillager = function (v, id, scale) {
+    if (!H.has(id)) return;
+    load(id, function (gltf) {
+      try {
+        var g = v.group, u = g.userData;
+        var fake = { scene: null, animations: gltf.animations, _scale: scale || 1 };
+        fake._use = cloneSkinned(gltf.scene);
+        var holder = prepare(fake, id);
+        g.add(holder);
+        var mixer = new THREE.AnimationMixer(holder.children[0]), acts = {};
+        gltf.animations.forEach(function (c) { var nm = c.name.toLowerCase(); var key = nm.indexOf('walk') >= 0 ? 'walk' : nm.indexOf('run') >= 0 ? 'run' : nm.indexOf('idle') >= 0 ? 'idle' : nm; acts[key] = mixer.clipAction(c); });
+        if (!acts.idle) return;
+        acts.idle.play(); acts.idle.time = Math.random() * acts.idle.getClip().duration;
+        u.glb = { mixer: mixer, acts: acts, cur: 'idle', last: performance.now(), holder: holder };
+        if (u.body) u.body.visible = false;
+        v.hasModel = true; v.modelId = id;
+      } catch (e) { console.warn('villager attach failed', id, e); }
+    }, function () { });
   };
 
   // Called from npcs.js every frame. Returns true when a model handled the animation.
