@@ -216,6 +216,7 @@
     var v = { group: g, x: h[0], z: h[1], home: h, yaw: 0, state: 'atHome', timer: K.rand(1, 6), tx: h[0], tz: h[1], speed: 1.15 + (i % 3) * 0.1, reactUntil: 0, moving: false };
     g.position.set(v.x, K.height(v.x, v.z), v.z); K.scene.add(g);
     K.villagers.push(v);
+    if (K.Heroes) K.Heroes.attachVillager(v, ['vm1', 'vf1', 'vm2', 'vf2'][i % 4], 0.96 + (i % 3) * 0.03);
   }
 
   K.buildNpcs = function () {
