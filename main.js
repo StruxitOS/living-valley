@@ -129,6 +129,11 @@
     K.qs('unstickBtn').onclick = function () { K.togglePause(false); if (!K.unstick()) { K.player.x = 0; K.player.z = 10; K.player.y = K.height(0, 10); } };
     var qb = K.qs('qualBtn'); if (qb) { qb.textContent = 'Graphics: ' + ({ auto: 'Auto (' + (K.light ? 'Light' : 'Full') + ')', full: 'Full', light: 'Light' }[K.quality] || 'Auto');
       qb.onclick = function () { var nx = { auto: 'light', light: 'full', full: 'auto' }[K.quality] || 'auto'; try { localStorage.setItem('kesa_quality', nx); } catch (e) { } K.Save.save(true); location.search = '?'; }; }
+    var fb = K.qs('fovBtn');
+    if (fb) { var FN = { normal: 'Normal', wide: 'Wide', ultra: 'Extra wide' }; fb.textContent = 'View width: ' + (FN[K.fovName] || 'Wide');
+      fb.onclick = function () { var nx = { normal: 'wide', wide: 'ultra', ultra: 'normal' }[K.fovName] || 'wide'; try { localStorage.setItem('kesa_fov', nx); } catch (e) { } K.applyFov(); fb.textContent = 'View width: ' + FN[nx]; }; }
+    var vb = K.qs('btnView'); if (vb) vb.addEventListener('touchstart', function (e) { K.touchMode = true; K.toggleView(); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    window.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'v' && !e.repeat && K.started && !K.paused && !K.invOpen && !K.Dialog.active) K.toggleView(); });
     K.qs('saveBtn').onclick = function () { K.Save.save(false); };
     K.qs('exportBtn').onclick = function () {
       K.qs('notesText').value = K.Save.exportCode(); K.qs('pause').classList.remove('show'); K.qs('notesPanel').classList.add('show');
@@ -205,8 +210,12 @@
   function onResize() {
     var w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
+    var fv = { normal: 72, wide: 86, ultra: 100 }, cur = 'wide'; try { cur = localStorage.getItem('kesa_fov') || 'wide'; } catch (e) { }
+    if (!fv[cur]) cur = 'wide'; K.fovName = cur;
+    camera.fov = fv[cur] * (w < h ? 0.92 : 1);             // a little narrower in portrait so the edges do not stretch
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
+  K.applyFov = onResize;
 
   function update(dt, now) {
     var P = K.player, S = K.S;

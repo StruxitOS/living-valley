@@ -129,8 +129,8 @@
 
   W.strike = function () {
     S = K.S; if (!K.started || K.paused || K.invOpen || S.busy || K.Dialog.active || K.QTE.active || K.Stats.down || W.cd > 0 || C.blocking) return;
-    var St = K.Stats; if (St.ep < 4) { K.HUD.toast('Too tired to swing. Rest a moment.', 1400); return; }
-    St.spend(4); W.cd = 0.45; C.strikeT = 0.3; K.Audio.thud && K.Audio.thud();
+    var St = K.Stats;
+    W.cd = 0.45; C.strikeT = 0.3; K.Audio.thud && K.Audio.thud();
     var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = S.staff ? 16 + 2 * St.lv + (S.staffBound ? 8 : 0) : 7 + St.lv, hit = false;
     W.list.forEach(function (w) {
       if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz), reach = w.type === 'guard' ? 3.0 : 2.7;
@@ -272,6 +272,7 @@
     if (!C.staff) return;
     var has = S.staff, sw = C.strikeT > 0 ? Math.sin((1 - C.strikeT / 0.3) * Math.PI) : 0;
     C.staff.visible = has; C.shield.visible = !!S.shield; C.fist.visible = !has && sw > 0.02;
+    if (K.thirdPerson) { C.staff.visible = false; C.shield.visible = false; C.fist.visible = false; return; }
     C.staff.scale.setScalar(0.72); C.staff.position.set(0.46 - sw * 0.18, -0.46 + sw * 0.12, -0.8 - sw * 0.2); C.staff.rotation.set(-0.15 - sw * 1.25, 0, 0.3 - sw * 0.5);
     C.fist.position.set(0.3 - sw * 0.15, -0.3, -0.35 - sw * 0.3);
     var b = C.blocking ? 1 : 0, bump = Math.max(0, C.bump || 0) * 1.5;

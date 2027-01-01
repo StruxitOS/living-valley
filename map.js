@@ -8,7 +8,7 @@
   M.init = function () {
     root = document.createElement('div'); root.id = 'mapScreen'; root.className = 'screen';
     root.innerHTML = '<div class="card wide mapcard"><div class="invhead"><b id="mapTitle">Kesa\u2019s Hollow</b><button id="mapClose" class="secondary">Close (M)</button></div>' +
-      '<canvas id="mapCv"></canvas><div id="mapKey"><i class="k me"></i>You <i class="k npc"></i>People <i class="k home"></i>Homes <i class="k ok"></i>Served <i class="k obj"></i>Objective</div>' +
+      '<canvas id="mapCv"></canvas><div id="mapKey"><i class="k me"></i>You <i class="k npc"></i>People <i class="k home"></i>Homes <i class="k ok"></i>Served <i class="k obj"></i>Objective <i class="k bld"></i>Buildings</div>' +
       '<div class="small">The ruined city and the five villages: Coming soon.</div></div>';
     document.body.appendChild(root);
     cv = document.getElementById('mapCv'); ctx = cv.getContext('2d');
@@ -51,7 +51,9 @@
     for (var j2 = 0; j2 < h; j2++) for (var i2 = 0; i2 < w; i2++) {
       var y2 = hs[j2 * w + i2], t = (y2 - lo) / Math.max(1, hi - lo), yl = hs[j2 * w + Math.max(0, i2 - 1)], yu = hs[Math.max(0, j2 - 1) * w + i2];
       var sh = Math.max(-0.25, Math.min(0.25, ((y2 - yl) + (y2 - yu)) * 0.18));
-      var r = 150 + 70 * t, gg = 112 + 64 * t, bb = 78 + 48 * t; var k = 1 + sh;
+      var wx = b.x0 + i2 * sx, wz = b.z0 + j2 * sz, wet = Math.max(0, 1 - Math.abs(wz - K.cz(wx)) / 26);
+      var r = 150 + 70 * t - 58 * wet, gg = 112 + 64 * t + 6 * wet, bb = 78 + 48 * t - 30 * wet; var k = 1 + sh;
+      var c2 = Math.floor(y2 / 2.5); if (c2 !== Math.floor(yl / 2.5) || c2 !== Math.floor(yu / 2.5)) k *= 0.78;     // contour lines
       var p = (j2 * w + i2) * 4; img.data[p] = Math.min(255, r * k); img.data[p + 1] = Math.min(255, gg * k); img.data[p + 2] = Math.min(255, bb * k); img.data[p + 3] = 255;
     }
     g.putImageData(img, 0, 0); c.w = w; return c;
@@ -68,6 +70,12 @@
     // the channel
     ctx.beginPath(); for (var x = b.x0; x <= b.x1; x += 4) { var X = px(x), Z = pz(K.cz(x)); if (x === b.x0) ctx.moveTo(X, Z); else ctx.lineTo(X, Z); }
     ctx.lineWidth = 5; ctx.strokeStyle = S.waterClean ? 'rgba(90,170,220,.9)' : S.water ? 'rgba(40,40,44,.9)' : 'rgba(120,96,70,.9)'; ctx.stroke();
+    // buildings and walls: every solid footprint that is bigger than a tree or a rock
+    ctx.lineWidth = 1; K.colliders.forEach(function (c) {
+      var w = c.x1 - c.x0, d = c.z1 - c.z0; if (!c.active || (w < 2.2 && d < 2.2) || w > 60 || d > 60) return;
+      ctx.fillStyle = 'rgba(236,224,196,.95)'; ctx.strokeStyle = 'rgba(40,28,18,.9)';
+      ctx.fillRect(px(c.x0), pz(c.z0), Math.max(2, px(c.x1) - px(c.x0)), Math.max(2, pz(c.z1) - pz(c.z0))); ctx.strokeRect(px(c.x0), pz(c.z0), Math.max(2, px(c.x1) - px(c.x0)), Math.max(2, pz(c.z1) - pz(c.z0)));
+    });
     // places
     if (R.doorPos) { dot(R.doorPos.x, R.doorPos.z, 4, '#c9b27a'); label('Old water works', R.doorPos.x, R.doorPos.z); }
     if (R.pumpPos) { dot(R.pumpPos.x, R.pumpPos.z, 3, '#c9b27a'); label('Pump', R.pumpPos.x, R.pumpPos.z); }

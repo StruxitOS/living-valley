@@ -44,16 +44,23 @@
     // ---- baobabs: bottle trunks with bulges, bare upturned branches, a thin crown (dry season) ----
     function baobab(x, z, sc) {
       var y = K.height(x, z) - 0.3;
-      var prof = [[1.5, 0], [1.75, 0.6], [1.5, 1.6], [1.25, 2.6], [1.45, 3.4], [1.2, 4.2], [0.85, 4.8], [0.6, 5.0]].map(function (q) { return new THREE.Vector2(q[0] * sc, q[1] * sc); });
-      E.add(NA.trunkGeo(prof.map(function (q) { return [q.x, q.y]; }), K.light ? 14 : 28, 0.09), bark, x, y, z, { ry: rnd() * 6 });
-      for (var i = 0; i < 6; i++) {
-        var a = i / 6 * 6.28 + rnd(), len = rr(1.8, 3.0) * sc, lean = rr(0.45, 0.95);
-        var bx = x + Math.cos(a) * 0.55 * sc, bz = z + Math.sin(a) * 0.55 * sc;
-        E.add(new THREE.CylinderGeometry(0.1 * sc, 0.26 * sc, len, 6), barkD, bx + Math.cos(a) * len * 0.4 * Math.sin(lean), y + 4.9 * sc + len * 0.4, bz + Math.sin(a) * len * 0.4 * Math.sin(lean), { rz: -Math.cos(a) * lean, rx: Math.sin(a) * lean });
-        var tipx = bx + Math.cos(a) * len * 0.85 * Math.sin(lean), tipy = y + 4.9 * sc + len * 0.92, tipz = bz + Math.sin(a) * len * 0.85 * Math.sin(lean);
-        (i % 2 ? LBd : LB).canopy(tipx, tipy, tipz, 0.95 * sc, 0.55 * sc, 0.95 * sc, Math.round(9 * lightN), 0.85 * sc, { fill: true });
+      // a tall grey trunk: wide root flare, a long straight column, a swelling at the crown
+      var prof = [[1.9, 0], [1.6, 0.5], [1.35, 1.6], [1.3, 3.2], [1.35, 4.6], [1.5, 5.6], [1.35, 6.3], [1.0, 6.7]].map(function (q) { return new THREE.Vector2(q[0] * sc, q[1] * sc); });
+      E.add(NA.trunkGeo(prof.map(function (q) { return [q.x, q.y]; }), K.light ? 14 : 28, 0.05), bark, x, y, z, { ry: rnd() * 6 });
+      // the crown: 5 big limbs that fork twice, thick where they leave the trunk and thin at the tips, leaves only on the outer twigs
+      for (var i = 0; i < 5; i++) {
+        var a = i / 5 * 6.28 + rnd() * 0.5, len = rr(2.6, 3.4) * sc, lean = rr(0.85, 1.1);
+        var bx = x + Math.cos(a) * 0.5 * sc, bz = z + Math.sin(a) * 0.5 * sc, by = y + 6.0 * sc;
+        var ex = bx + Math.cos(a) * len * Math.sin(lean), ey = by + len * Math.cos(lean) * 0.9, ez = bz + Math.sin(a) * len * Math.sin(lean);
+        E.add(new THREE.CylinderGeometry(0.2 * sc, 0.42 * sc, len, 7), bark, (bx + ex) / 2, (by + ey) / 2, (bz + ez) / 2, { rz: -Math.cos(a) * lean, rx: Math.sin(a) * lean });
+        for (var f = 0; f < 2; f++) {
+          var a2 = a + (f ? 0.7 : -0.7), l2 = rr(1.5, 2.2) * sc, lean2 = lean * 0.75;
+          var fx = ex + Math.cos(a2) * l2 * Math.sin(lean2), fy = ey + l2 * Math.cos(lean2), fz = ez + Math.sin(a2) * l2 * Math.sin(lean2);
+          E.add(new THREE.CylinderGeometry(0.07 * sc, 0.2 * sc, l2, 6), bark, (ex + fx) / 2, (ey + fy) / 2, (ez + fz) / 2, { rz: -Math.cos(a2) * lean2, rx: Math.sin(a2) * lean2 });
+          (i % 2 ? LBd : LB).canopy(fx, fy + 0.15 * sc, fz, 1.5 * sc, 0.42 * sc, 1.5 * sc, Math.round(11 * lightN), 1.0 * sc, { fill: true, upper: true });
+        }
       }
-      K.addCollider(x - 1.5 * sc, x + 1.5 * sc, z - 1.5 * sc, z + 1.5 * sc);
+      K.addCollider(x - 1.6 * sc, x + 1.6 * sc, z - 1.6 * sc, z + 1.6 * sc);
     }
     // ---- umbrella thorn acacia: thin leaning trunk, flat layered crown ----
     function acacia(x, z, sc) {

@@ -199,7 +199,21 @@
     if (P.stuckT > 1.6) { P.stuckT = 0; K.unstick(); }
   };
 
+  // third person: the game is first person by default. V (or the VIEW button) swings the camera behind you and shows your character.
+  K.toggleView = function () {
+    K.thirdPerson = !K.thirdPerson;
+    if (K.thirdPerson && K.Heroes && K.Heroes.playerModel) K.Heroes.playerModel(K.S.character || 'kensa');
+    K.HUD.toast(K.thirdPerson ? 'Third person view' : 'First person view', 1200);
+  };
   K.updateCamera = function (camera, time) {
+    if (K.thirdPerson && K.Heroes && K.Heroes.updatePlayerModel) {
+      var cp = Math.cos(P.pitch), dx = -Math.sin(P.yaw) * cp, dy = Math.sin(P.pitch), dz = -Math.cos(P.yaw) * cp, tx = P.x, ty = P.y + 1.55 + P.jh, tz = P.z, dist = 3.3;
+      var cx = tx - dx * dist, cy = ty - dy * dist, cz = tz - dz * dist, gy = K.height(cx, cz) + 0.5;
+      if (cy < gy) cy = gy;
+      camera.position.set(cx, cy, cz); camera.rotation.order = 'YXZ'; camera.rotation.y = P.yaw; camera.rotation.x = P.pitch;
+      K.Heroes.updatePlayerModel(P, time); return;
+    }
+    if (K.Heroes && K.Heroes.hidePlayerModel) K.Heroes.hidePlayerModel();
     var bob = P.moving ? Math.sin(time * 9) * 0.035 : 0;
     camera.position.set(P.x, P.y + P.eye + P.jh + bob, P.z);
     camera.rotation.order = 'YXZ';

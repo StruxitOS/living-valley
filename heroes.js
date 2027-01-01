@@ -35,8 +35,16 @@
     minY = 1e9; model.traverse(function (o) { if (o.isBone) { o.getWorldPosition(v); if (v.y < minY) minY = v.y; } });
     model.position.y -= minY - 0.02;                 // feet on the ground
     model.rotation.y = Math.PI;                       // glTF faces +z, the game faces -z
+    var LIFT = K.skinLift || 1.38;
     model.traverse(function (o) {
       if (o.isMesh) {
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m, mi, arr) {
+          if (m && /^Skin/.test(m.name || '') && !m.userData.lifted) {
+            m = m.clone(); m.userData.lifted = true; m.color.multiplyScalar(LIFT);
+            if (m.map) { m.emissive = new THREE.Color(0x553322); m.emissiveMap = m.map; m.emissiveIntensity = 0.5; }
+            if (Array.isArray(o.material)) o.material[mi] = m; else o.material = m;
+          }
+        });
         o.castShadow = !K.light; o.frustumCulled = false;
         if (K.light) {
           var ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -104,6 +112,34 @@
         v.hasModel = true; v.modelId = id;
       } catch (e) { console.warn('villager attach failed', id, e); }
     }, function () { });
+  };
+
+  // The player's own body, shown only in third person. Uses the chosen character's model (Kensa or Zuri).
+  var PM = null;
+  H.playerModel = function (id) {
+    if (PM && PM.id === id) { PM.group.visible = true; return; }
+    if (PM) { K.scene.remove(PM.group); PM = null; }
+    if (!H.has(id)) return;
+    var mine = { id: id, group: new THREE.Group(), ready: false, cur: 'idle', last: performance.now() }; PM = mine; K.scene.add(mine.group);
+    load(id, function (gltf) {
+      try {
+        var fake = { scene: null, animations: gltf.animations, _scale: 1 }; fake._use = cloneSkinned(gltf.scene);
+        var holder = prepare(fake, id); mine.group.add(holder);
+        var mixer = new THREE.AnimationMixer(holder.children[0]), acts = {};
+        gltf.animations.forEach(function (c) { var nm = c.name.toLowerCase(); var key = nm.indexOf('walk') >= 0 ? 'walk' : nm.indexOf('run') >= 0 ? 'run' : nm.indexOf('idle') >= 0 ? 'idle' : nm; acts[key] = mixer.clipAction(c); });
+        if (acts.idle) acts.idle.play(); mine.mixer = mixer; mine.acts = acts; mine.ready = true;
+      } catch (e) { console.warn('player model failed', e); }
+    }, function () { });
+  };
+  H.hidePlayerModel = function () { if (PM) PM.group.visible = false; };
+  H.updatePlayerModel = function (P) {
+    if (!PM) return; PM.group.visible = true;
+    PM.group.position.set(P.x, P.y, P.z); PM.group.rotation.y = P.yaw;
+    if (!PM.ready) return;
+    var now = performance.now(), dt = Math.min(0.1, (now - PM.last) / 1000); PM.last = now;
+    var want = P.moving ? 'walk' : 'idle';
+    if (want !== PM.cur && PM.acts[want]) { var a = PM.acts[want], b = PM.acts[PM.cur]; a.reset().play(); if (b) a.crossFadeFrom(b, 0.25, false); PM.cur = want; }
+    PM.mixer.update(dt);
   };
 
   // Called from npcs.js every frame. Returns true when a model handled the animation.
