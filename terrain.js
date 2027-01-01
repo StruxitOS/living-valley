@@ -28,6 +28,7 @@
     var d = Math.abs(z - K.cz(x));
     var trough = 1 - K.smoothstep(1.1, 3.6, d);
     h -= 1.5 * trough * df;
+    if (K.pads && K.pads.length && !K._np) for (var pi = 0; pi < K.pads.length; pi++) { var pd = K.pads[pi], dd = Math.hypot(x - pd.x, z - pd.z); if (dd < pd.r + 14) h = K.lerp(h, pd.h, 1 - K.smoothstep(pd.r, pd.r + 14, dd)); }
     return h;
   };
 

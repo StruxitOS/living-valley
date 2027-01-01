@@ -140,7 +140,7 @@
     }
     return false;
   };
-  K.bounds = { x0: -95, x1: 150, z0: -128, z1: 62 };
+  K.bounds = { x0: -190, x1: 190, z0: -168, z1: 125 };
 
   P.update = function (dt) {
     // scripted camera turn (used by the Return so the player faces the console)

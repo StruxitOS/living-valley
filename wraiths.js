@@ -217,7 +217,7 @@
     var St = K.Stats, id = W.current(), wp = W.WEAPONS[id];
     if (wp.gun && (S.charges || 0) <= 0) { K.HUD.toast('Out of arc charges. Buy more at Bokang\u2019s forge.', 1800); W.cd = 0.3; return; }
     W.cd = wp.cd; C.strikeT = wp.gun ? 0.12 : 0.3; K.Audio.thud && K.Audio.thud();
-    var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = wp.dmg(St.lv), hit = false;
+    var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = wp.dmg(St.lv) * (K.Villages ? K.Villages.dmgMul() : 1), hit = false;
     if (wp.gun) {
       S.charges--; var best = null, bd = 1e9;
       W.list.forEach(function (w) { if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); if (d > wp.range || d < 0.5) return; var dot = (dx * fx + dz * fz) / d; if (dot < 0.965 || d > bd) return; best = w; bd = d; });
@@ -287,6 +287,7 @@
   W.update = function (dt) {
     S = K.S; var P = K.player, St = K.Stats, night = K.Sky.night;
     if (W.cd > 0) W.cd -= dt;
+    if (K.Villages) K.Villages.update(dt);
     // wraiths at night
     var cap = night > 0.55 ? Math.min(5, 2 + Math.floor(St.lv / 2)) : 0; W.spawnT = (W.spawnT || 0) - dt;
     var nWr = W.list.filter(function (w) { return w.type === 'wraith' && !w.dead; }).length;

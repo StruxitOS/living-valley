@@ -81,6 +81,7 @@
     if (R.pumpPos) { dot(R.pumpPos.x, R.pumpPos.z, 3, '#c9b27a'); label('Pump', R.pumpPos.x, R.pumpPos.z); }
     if (R.viewpoint) { dot(R.viewpoint.x, R.viewpoint.z, 3, '#c9b27a'); label('Ridge stones', R.viewpoint.x, R.viewpoint.z); }
     if (R.filterPos && S.filterMission !== undefined) { dot(R.filterPos.x, R.filterPos.z, 4, '#7fc4e8'); label('Filter', R.filterPos.x, R.filterPos.z); }
+    if (K.Villages && K.S.vil && K.S.vil.started) K.Villages.sites.forEach(function (v) { var dn = K.S.vil.v && K.S.vil.v[v.id] && K.S.vil.v[v.id].done; dot(v.x, v.z, 5, dn ? '#7fc4e8' : '#d8b070'); label(v.name, v.x, v.z); });
     if (K.Economy && K.Economy.hearthPos) { var hp = K.Economy.hearthPos(); dot(hp.x, hp.z, 4, '#ff9a40'); label('Fire pit', hp.x, hp.z); }
     K.households.forEach(function (h) { dot(h.x, h.z, 3.5, h.served ? '#7fd08a' : '#e8d8b0'); });
     // people

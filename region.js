@@ -24,6 +24,7 @@
     if (x < K.bounds.x0 + 3 || x > K.bounds.x1 - 3 || z < K.bounds.z0 + 3 || z > K.bounds.z1 - 3) return false;
     if (Math.abs(z - K.cz(x)) < (strict ? 7 : 4.2) && x > -56) return false;
     if (K.dist(x, z, 0, -6) < 13) return false;
+    if (K.Villages && K.Villages.inside(x, z)) return false;
     if (x < -44 && z > -8 && z < 16) return false;                                     // facility and its yard
     if (K.blocked(x, z, r + 0.6)) return false;
     for (var id in K.npcs) { var n = K.npcs[id]; if (K.dist(x, z, n.ax, n.az) < r + 2.2) return false; }

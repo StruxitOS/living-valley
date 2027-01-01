@@ -43,11 +43,11 @@
     el.shMarks.textContent = S.marks + ' Marks' + (curList === Ec.ARMS ? '  \u00B7  Charges: ' + (S.charges || 0) : ''); el.shList.innerHTML = '';
     (curList || SHOP).forEach(function (it) {
       var row = document.createElement('div'); row.className = 'shRow';
-      var ok = it.can(), afford = S.marks >= it.price;
+      var ok = it.can(), pr0 = Math.round(it.price * K.Villages.discount()), afford = S.marks >= pr0;
       row.innerHTML = '<div><b>' + it.name + '</b><small>' + it.desc + '</small></div>';
-      var b = document.createElement('button'); b.textContent = ok ? it.price + ' Marks' : (it.lock && !K.Wraiths.owned(it.id) ? 'Needs ' + it.lock : (curList === Ec.ARMS ? 'Owned' : 'Not needed')); b.disabled = !ok || !afford;
-      if (ok && !afford) b.textContent = it.price + ' (short)';
-      b.onclick = function () { if (!it.can() || S.marks < it.price) return; S.marks -= it.price; it.buy(); K.Stats.paint(); paint(); K.Audio.blip(); el.shMsg.textContent = 'Bought: ' + it.name + '.'; K.Log.event('bought', it.id); drawShop(); };
+      var b = document.createElement('button'); var pr = Math.round(it.price * K.Villages.discount()); b.textContent = ok ? pr + ' Marks' : (it.lock && !K.Wraiths.owned(it.id) ? 'Needs ' + it.lock : (curList === Ec.ARMS ? 'Owned' : 'Not needed')); b.disabled = !ok || !afford;
+      if (ok && !afford) b.textContent = pr + ' (short)';
+      b.onclick = function () { var pp = Math.round(it.price * K.Villages.discount()); if (!it.can() || S.marks < pp) return; S.marks -= pp; it.buy(); K.Stats.paint(); paint(); K.Audio.blip(); el.shMsg.textContent = 'Bought: ' + it.name + '.'; K.Log.event('bought', it.id); drawShop(); };
       row.appendChild(b); el.shList.appendChild(row);
     });
   }
@@ -202,10 +202,11 @@
     K.Economy.restore();
     if (K.Zuri) K.Zuri.build();
     if (K.Raids) K.Raids.build();
+    if (K.Villages) { K.Villages.build(); K.Villages.buildClues(); K.Villages.init(); }
   };
   // after a load: re-hide taken woodpiles, relight served homes
   Ec.restore = function () {
-    S = K.S; if (K.Zuri && K.Zuri.restore) K.Zuri.restore(); woodPiles.forEach(function (p, i) { p.taken = !!S.woodTaken[i]; p.g.visible = !p.taken; });
+    S = K.S; if (K.Zuri && K.Zuri.restore) K.Zuri.restore(); if (K.Villages) K.Villages.restore(); woodPiles.forEach(function (p, i) { p.taken = !!S.woodTaken[i]; p.g.visible = !p.taken; });
     K.households.forEach(function (h) { h.served = !!S.served[h.name]; }); Ec.lampsForServed(); paint();
   };
   Ec.update = function (dt) {

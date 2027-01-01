@@ -98,23 +98,23 @@
     var CHARS = [
       ['kensa', 'Kensa', 'Architect, 22', 'Returns to Kesa\u2019s Hollow to bring the old water system back to life.', 'Rebuilds old systems. Sees how they were meant to work.', 'Bring clean, safe water to every home.', true],
       ['zuri', 'Zuri', 'Energy Keeper, 23', 'Turns scrap into power.', 'Builds generators and wiring from salvage.', 'Light the valley.', true],
-      ['tano', 'Tano', 'Hydrologist, 21', 'Reads rivers and rain.', 'Reads water, weather and the land.', 'Map the river and keep it flowing.', false],
-      ['lulu', 'Lulu', 'Mathematician, 20', 'Measures, maps and plans.', 'Measures anything. Spots patterns and flaws.', 'Plan the roads and the village layouts.', false],
-      ['naledi', 'Naledi', 'Life Keeper, 24', 'Grows food and keeps the seeds.', 'Grows food in poor soil.', 'Feed every village.', false],
-      ['orion', 'Orion', 'Healer, 25', 'Treats the sick and teaches what keeps people well.', 'Heals wounds and illness.', 'Open the clinic and stop the sickness.', false],
-      ['aya', 'Aya', 'Rememberer, 21', 'Keeps the valley\u2019s records.', 'Remembers and reads the old records.', 'Recover what the old world knew.', false],
-      ['bokang', 'Bokang', 'Maker, 24', 'Forges tools and shields.', 'Forges tools, shields and weapons.', 'Arm the valley and rebuild its tools.', false],
-      ['lerato', 'Lerato', 'Navigator, 19', 'Finds the roads between villages.', 'Finds routes and reads the weather.', 'Open the roads to the five villages.', false],
-      ['katlego', 'Katlego', 'Connector, 22', 'Links the villages by signal and trade.', 'Links people and trade by signal.', 'Connect the villages and restart the stalls.', false],
-      ['thandiwe', 'Thandiwe', 'Strategist, 24', 'Plans for the whole valley.', 'Plans supplies and defence.', 'Organise the valley against the raids.', false],
-      ['azania', 'Azania', 'Unifier, 23', 'Brings villages together.', 'Brings people to agreement.', 'Unite the six villages.', false]
+      ['tano', 'Tano', 'Hydrologist, 21', 'Reads rivers and rain.', 'Reads water, weather and the land.', 'Map the river and keep it flowing.', true],
+      ['lulu', 'Lulu', 'Mathematician, 20', 'Measures, maps and plans.', 'Measures anything. Spots patterns and flaws.', 'Plan the roads and the village layouts.', true],
+      ['naledi', 'Naledi', 'Life Keeper, 24', 'Grows food and keeps the seeds.', 'Grows food in poor soil.', 'Feed every village.', true],
+      ['orion', 'Orion', 'Healer, 25', 'Treats the sick and teaches what keeps people well.', 'Heals wounds and illness.', 'Open the clinic and stop the sickness.', true],
+      ['aya', 'Aya', 'Rememberer, 21', 'Keeps the valley\u2019s records.', 'Remembers and reads the old records.', 'Recover what the old world knew.', true],
+      ['bokang', 'Bokang', 'Maker, 24', 'Forges tools and shields.', 'Forges tools, shields and weapons.', 'Arm the valley and rebuild its tools.', true],
+      ['lerato', 'Lerato', 'Navigator, 19', 'Finds the roads between villages.', 'Finds routes and reads the weather.', 'Open the roads to the five villages.', true],
+      ['katlego', 'Katlego', 'Connector, 22', 'Links the villages by signal and trade.', 'Links people and trade by signal.', 'Connect the villages and restart the stalls.', true],
+      ['thandiwe', 'Thandiwe', 'Strategist, 24', 'Plans for the whole valley.', 'Plans supplies and defence.', 'Organise the valley against the raids.', true],
+      ['azania', 'Azania', 'Unifier, 23', 'Brings villages together.', 'Brings people to agreement.', 'Unite the six villages.', true]
     ];
     function renderChars() {
       var box = K.qs('charGrid'); box.innerHTML = '';
       CHARS.forEach(function (c) {
         var d = document.createElement('button'); d.className = 'charCard' + (c[6] ? '' : ' locked'); d.type = 'button';
         d.innerHTML = '<img class="pic" alt="" src="portrait_' + c[0] + '.jpg"><div class="txt"><b>' + c[1] + '</b><span class="role">' + c[2] + '</span><span class="desc">' + c[3] + '</span>' +
-          '<span class="pw"><em>Power</em> ' + c[4] + '</span><span class="pw"><em>Goal</em> ' + c[5] + '</span>' + (c[6] ? '<span class="tag">Play</span>' : '<span class="tag soon">Coming soon</span>') + '</div>';
+          '<span class="pw"><em>Power</em> ' + c[4] + '</span><span class="pw"><em>Goal</em> ' + c[5] + '</span><span class="pw"><em>Perk</em> ' + (K.Villages.PERK_TEXT[c[0]] || '') + '</span>' + (c[6] ? '<span class="tag">Play</span>' : '<span class="tag soon">Coming soon</span>') + '</div>';
         if (c[6]) d.onclick = function () { K.chosenCharacter = c[0]; startGame(false); };
         box.appendChild(d);
       });
@@ -179,12 +179,13 @@
     K.Audio.init();
     document.body.classList.remove('preStart'); K.titleMode = false; K.Sky.hold = false; if (K.initialSkyT !== undefined) K.Sky.t = K.initialSkyT;
     var snap = cont ? K.Save.peek() : null;
-    if (!cont) { K.Save.clear(); K.S.character = K.chosenCharacter || K.params.get('char') || 'kensa'; if (K.S.character !== 'zuri') K.S.character = 'kensa'; }
+    if (!cont) { K.Save.clear(); K.S.character = K.chosenCharacter || K.params.get('char') || 'kensa'; if (!/^(kensa|zuri|tano|lulu|naledi|orion|aya|bokang|lerato|katlego|thandiwe|azania)$/.test(K.S.character)) K.S.character = 'kensa'; }
     if (snap) { try { K.Save.apply(snap); } catch (err) { K.Save.clear(); K.S = K.S; K.showError('Saved game could not be loaded (' + err.message + '). Starting fresh.'); location.search = '?fresh=1'; return; } }
     if (K.Audio.ctx && K.Audio.ctx.state === 'suspended') K.Audio.ctx.resume();
     K.started = true; K.paused = false;
     K.qs('start').classList.remove('show');
     if (K.Zuri) K.Zuri.applyCharacter();
+    if (K.Villages) K.Villages.applyCharacter();
     if (K.S.character === 'zuri' && !snap) setTimeout(function () { K.HUD.toast('You are Zuri. The valley has water plans, but no power. Start with the batteries in the east ruin.', 6500); }, 900);
     K.lockPointer();
     K.Log.event('session_start', snap ? 'continued' : 'new');
@@ -234,7 +235,7 @@
     K.Wraiths.update(dt);
     K.Tips.update(dt);
     cullT -= dt; if (cullT <= 0) { cullT = 0.3; var cd = K.light ? 42 : 95, px = K.player.x, pz = K.player.z;
-      Object.keys(K.npcs).forEach(function (id) { var g = K.npcs[id].group; g.visible = K.dist(g.position.x, g.position.z, px, pz) < cd; });
+      Object.keys(K.npcs).forEach(function (id) { var g = K.npcs[id].group; g.visible = K.S.character !== id && K.dist(g.position.x, g.position.z, px, pz) < cd; });
       (K.villagers || []).forEach(function (v) { if (v.group) v.group.visible = K.dist(v.x, v.z, px, pz) < cd; }); }
     K.QTE.update(dt);
     K.Sky.update(dt, camera);
