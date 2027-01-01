@@ -222,3 +222,24 @@ h1.gameTitle { font-size: clamp(46px, 13vw, 96px); line-height: .92; letter-spac
 body.touch #start .controls { font-size: 13px; }
 
 body.preStart #stats, body.preStart #btnInteract, body.preStart #btnJump, body.preStart #btnBag, body.preStart #btnMenu, body.preStart #btnStrike, body.preStart #btnBlock, body.preStart #objective, body.preStart #compass, body.preStart #joyBase, body.preStart #defBar, body.preStart #crosshair, body.preStart .combatBtn { display: none !important; }
+
+/* v12: inventory fits a phone screen. Slots are smaller, the panel scrolls, the description stays pinned at the bottom. */
+#inv.screen { align-items: flex-start; padding: 10px; }
+#inv .invcard { width: 100%; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px 0; min-height: 0; }
+#inv .slots { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+#inv .slot { aspect-ratio: auto; min-height: 84px; }
+#inv .slot .ic { font-size: 26px; }
+#inv .slot.sel { background: rgba(232,194,122,.28); border-color: #e8c27a; }
+#inv #invDesc { position: sticky; bottom: 0; margin: 10px -14px 0; padding: 10px 14px 12px; background: rgba(30,22,15,.99); border-top: 1px solid rgba(232,194,122,.4); min-height: 64px; opacity: 1; }
+
+/* v12: valley map */
+#btnMap { position: fixed; display: none; z-index: 6; user-select: none; -webkit-user-select: none; align-items: center; justify-content: center; border-radius: 50%; right: 26px; bottom: calc(16% + 64px); width: 52px; height: 52px; background: rgba(244,234,214,.18); border: 2px solid rgba(244,234,214,.5); font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+body.touch #btnMap { display: flex; }
+body.preStart #btnMap { display: none !important; }
+#mapScreen.screen { align-items: flex-start; padding: 10px; }
+.mapcard { background: rgba(30,22,15,.97); border: 1px solid rgba(244,234,214,.25); border-radius: 14px; padding: 12px 14px; text-align: center; }
+.mapcard .invhead { margin-bottom: 8px; text-align: left; }
+#mapCv { border-radius: 8px; border: 1px solid rgba(244,234,214,.3); max-width: 100%; touch-action: none; }
+#mapKey { font-size: 12px; margin: 8px 0 4px; opacity: .85; }
+#mapKey .k { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: -1px; }
+#mapKey .me { background: #fff; border: 2px solid #c0392b; } #mapKey .npc { background: #d9a441; } #mapKey .home { background: #e8d8b0; } #mapKey .ok { background: #7fd08a; } #mapKey .obj { border: 2px solid #ffd24a; }

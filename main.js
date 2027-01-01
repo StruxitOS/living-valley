@@ -49,7 +49,7 @@
     K.buildWarden();
     K.Guide.init();
     K.HUD.init();
-    K.Stats.init(); K.QTE.init(); K.Inventory.init(); K.Economy.init(); K.Wraiths.init(); K.Tips.init();
+    K.Stats.init(); K.QTE.init(); K.Inventory.init(); K.Map.init(); K.Economy.init(); K.Wraiths.init(); K.Tips.init();
     K.buildInteractions();
     K.buildMissionWorld();
     K.buildEconomy();

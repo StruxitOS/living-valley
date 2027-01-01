@@ -19,6 +19,8 @@
     cloth:    { name: 'Cotton cloth', icon: '\u25A4', desc: 'Clean cloth. It catches what the layers miss.' }
   };
 
+  var USE = {"valve": "Use: fit it at the pipe junction in the old water works.", "seal": "Use: fit it in the pressure hatch inside the facility.", "coupling": "Use: fit it in the power panel in the facility.", "charcoal": "Use: it goes into the filter at the channel.", "sand": "Use: it goes into the filter at the channel.", "gravel": "Use: it goes into the filter at the channel.", "cloth": "Use: it goes into the filter at the channel.", "cans": "Use: boil them at the fire pit in the plaza.", "wood": "Use: burn 2 at the fire pit in the plaza.", "boiled": "Use: hand a can to each waiting home.", "shield": "Use: hold BLOCK in a fight.", "staff": "Use: STRIKE in a fight."};
+
   Inv.init = function () {
     ['inv', 'invItems', 'invStatus', 'invJournal', 'invDesc'].forEach(function (id) { el[id] = K.qs(id); });
     document.querySelectorAll('#inv .tab').forEach(function (b) { b.onclick = function () { Inv.show(b.dataset.tab); }; });
@@ -68,7 +70,7 @@
         var def = ITEMS[it.id];
         d.classList.add('full');
         d.innerHTML = '<span class="ic">' + def.icon + '</span><span class="nm">' + def.name + '</span>' + (it.note ? '<span class="nt">' + it.note + '</span>' : '');
-        d.onclick = function (def2, it2) { return function () { el.invDesc.textContent = def2.name + ': ' + def2.desc + (it2.note ? ' (' + it2.note + ')' : ''); }; }(def, it);
+        d.onclick = function (def2, it2, slot) { return function () { document.querySelectorAll('#inv .slot.sel').forEach(function (x) { x.classList.remove('sel'); }); slot.classList.add('sel'); el.invDesc.textContent = def2.name + ': ' + def2.desc + (it2.note ? ' (' + it2.note + ')' : '') + (USE[it2.id] ? '  ' + USE[it2.id] : ''); }; }(def, it, d);
       }
       grid.appendChild(d);
     }
