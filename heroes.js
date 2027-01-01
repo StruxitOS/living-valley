@@ -5,7 +5,7 @@
   var THREE = window.THREE;
   var H = K.Heroes = {};
   // height in metres the model is scaled to; the file names are <id>_full.glb and _light.glb
-  var HEROES = { tano: { height: 1.78 }, zuri: { height: 1.68 }, kensa: { height: 1.70 } };
+  var HEROES = { tano: { height: 1.78 }, zuri: { height: 1.68 }, kensa: { height: 1.70 }, lulu: { height: 1.62 }, naledi: { height: 1.68 }, aya: { height: 1.64 }, lerato: { height: 1.66 }, thandiwe: { height: 1.78 }, orion: { height: 1.86 }, bokang: { height: 1.76 }, katlego: { height: 1.75 }, azania: { height: 1.70 } };
   var cache = {};
 
   H.has = function (id) { return !!HEROES[id] && !!THREE.GLTFLoader && !K.noHeroes; };
