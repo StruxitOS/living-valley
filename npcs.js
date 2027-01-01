@@ -22,7 +22,7 @@
   var goldMat = new THREE.MeshBasicMaterial({ color: 0xf0c060 });
   var matCache = {};
   var toonGrad = (function () {
-    var d = new Uint8Array([70, 70, 70, 255, 140, 140, 140, 255, 205, 205, 205, 255, 255, 255, 255, 255]);
+    var d = new Uint8Array([105, 105, 105, 255, 160, 160, 160, 255, 215, 215, 215, 255, 255, 255, 255, 255]);
     var t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
   })();
   var outlineMat = new THREE.MeshBasicMaterial({ color: 0x1c120d, side: THREE.BackSide });
@@ -33,7 +33,7 @@
     if (o && o.rot) me.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
     if (o && o.sc) me.scale.set(o.sc[0], o.sc[1], o.sc[2]);
     me.castShadow = !(o && o.noshadow);
-    if (!(o && o.noshadow) && !(o && o.noline)) { var ol = new THREE.Mesh(geo, outlineMat); ol.scale.setScalar(1.09); me.add(ol); }
+    if (!(o && o.noshadow) && !(o && o.noline)) { var ol = new THREE.Mesh(geo, outlineMat); ol.scale.setScalar(o && o.ol ? o.ol : 1.05); me.add(ol); }
     g.add(me); return me;
   }
 
@@ -49,38 +49,54 @@
     var accent = lam(new THREE.Color(look.accent || '#6b5a4a').getHex());
     var hairM = lam(new THREE.Color(look.hairColor || '#1a1210').getHex());
     var robe = lam(col), dark = lam(new THREE.Color(col).multiplyScalar(0.62).getHex());
-    // legs (pivot at hip)
-    var legs = [];
-    [-0.11, 0.11].forEach(function (x) {
-      var p = new THREE.Group(); p.position.set(x, 0.62, 0);
-      add(p, new THREE.CylinderGeometry(0.085, 0.075, 0.62, 8), skin, 0, -0.31, 0);
-      add(p, new THREE.SphereGeometry(0.1, 8, 6), dark, 0, -0.6, -0.04, { sc: [1, 0.6, 1.5] });
-      body.add(p); legs.push(p);
+    var SK = skin, skinD = lam(new THREE.Color(look.skin || '#5b3d2e').multiplyScalar(0.78).getHex());
+    // legs: thigh, knee pivot, shin, foot. Pivot at the hip.
+    var legs = [], knees = [];
+    [-0.105, 0.105].forEach(function (x) {
+      var hip = new THREE.Group(); hip.position.set(x, 0.66, 0);
+      add(hip, new THREE.CapsuleGeometry(0.078, 0.2, 5, 12), SK, 0, -0.16, 0);
+      var knee = new THREE.Group(); knee.position.set(0, -0.3, 0); hip.add(knee);
+      add(knee, new THREE.CapsuleGeometry(0.064, 0.2, 5, 12), SK, 0, -0.16, 0);
+      add(knee, new THREE.SphereGeometry(0.095, 12, 8), dark, 0, -0.33, -0.05, { sc: [1, 0.55, 1.6] });                 // sandal
+      add(knee, new THREE.TorusGeometry(0.066, 0.012, 6, 12), accent, 0, -0.27, 0, { rot: [Math.PI / 2, 0, 0], noshadow: true }); // ankle strap
+      body.add(hip); legs.push(hip); knees.push(knee);
     });
-    // robe skirt, torso, shoulders
-    add(body, new THREE.CylinderGeometry(0.2, 0.36, 0.78, 12), robe, 0, 0.82, 0);
-    add(body, new THREE.CylinderGeometry(0.2, 0.2, 0.46, 12), robe, 0, 1.28, 0, { sc: [1.1, 1, 0.78] });
-    add(body, new THREE.CylinderGeometry(0.205, 0.205, 0.09, 12), accent, 0, 0.96, 0, { sc: [1.14, 1, 0.9] });   // belt
-    // hem band and a glowing inlay strip across the chest ("ancient intelligence")
-    add(body, new THREE.CylinderGeometry(0.352, 0.362, 0.06, 14), accent, 0, 0.47, 0, { noshadow: true });
-    add(body, new THREE.BoxGeometry(0.05, 0.5, 0.02), glowMat, -0.06, 1.28, -0.175, { rot: [0, 0, 0.5], noshadow: true });
-    add(body, new THREE.BoxGeometry(0.2, 0.025, 0.02), goldMat, 0.04, 1.4, -0.17, { noshadow: true });
-    // neck and head
-    add(body, new THREE.CylinderGeometry(0.07, 0.08, 0.1, 8), skin, 0, 1.55, 0);
-    var head = new THREE.Group(); head.position.set(0, 1.78, 0); head.scale.setScalar(1.45); body.add(head);
-    add(head, new THREE.SphereGeometry(0.17, 14, 12), skin, 0, 0, 0, { sc: [0.92, 1.1, 0.95] });
-    add(head, new THREE.SphereGeometry(0.035, 6, 6), skin, -0.165, -0.01, 0.0);       // ears
-    add(head, new THREE.SphereGeometry(0.035, 6, 6), skin, 0.165, -0.01, 0.0);
-    var eyeM = new THREE.MeshBasicMaterial({ color: 0x120c0a }), whiteM = new THREE.MeshBasicMaterial({ color: 0xf3ead8 });
-    [-0.065, 0.065].forEach(function (x) {
-      add(head, new THREE.SphereGeometry(0.043, 10, 8), whiteM, x * 1.05, 0.02, -0.14, { sc: [1, 1.2, 0.5], noshadow: true });
-      add(head, new THREE.SphereGeometry(0.027, 8, 8), eyeM, x * 1.05, 0.015, -0.153, { sc: [1, 1.2, 0.6], noshadow: true });
-      add(head, new THREE.SphereGeometry(0.01, 5, 5), whiteM, x * 1.05 + 0.01, 0.03, -0.17, { noshadow: true });
-      add(head, new THREE.BoxGeometry(0.08, 0.018, 0.02), hairM, x * 1.05, 0.095, -0.145, { rot: [0, 0, x < 0 ? 0.12 : -0.12], noshadow: true });
+    // robe and torso: one smooth lathe profile (hem to collar), a little flatter front to back
+    var prof = [[0.40, 0.40], [0.385, 0.48], [0.34, 0.66], [0.27, 0.84], [0.19, 1.0], [0.175, 1.1], [0.2, 1.24], [0.225, 1.38], [0.215, 1.47], [0.12, 1.53], [0.075, 1.56]]
+      .map(function (q) { return new THREE.Vector2(q[0], q[1]); });
+    add(body, new THREE.LatheGeometry(prof, 28), robe, 0, 0, 0, { sc: [1.0, 1, 0.8], ol: 1.03 });
+    // hem band, belt, a drape over one shoulder, and the glowing inlay ("ancient intelligence")
+    add(body, new THREE.TorusGeometry(0.4, 0.018, 8, 32), accent, 0, 0.42, 0, { rot: [Math.PI / 2, 0, 0], sc: [1, 0.8, 1], noshadow: true });
+    add(body, new THREE.TorusGeometry(0.19, 0.03, 8, 24), accent, 0, 1.01, 0, { rot: [Math.PI / 2, 0, 0], sc: [1, 0.8, 1] });
+    add(body, new THREE.CylinderGeometry(0.235, 0.215, 0.5, 20, 1, true, 3.6, 2.9), dark, 0, 1.22, 0, { sc: [1.02, 1, 0.83], noshadow: true, noline: true });
+    body.children[body.children.length - 1].material = new THREE.MeshToonMaterial({ color: new THREE.Color(col).multiplyScalar(0.62), gradientMap: toonGrad, side: THREE.DoubleSide });
+    [-1, 1].forEach(function (sg) { add(body, new THREE.SphereGeometry(0.105, 14, 10), robe, sg * 0.235, 1.45, 0, { sc: [1, 0.85, 1] }); });
+    add(body, new THREE.BoxGeometry(0.035, 0.44, 0.012), glowMat, -0.07, 1.27, -0.182, { rot: [0, 0, 0.42], noshadow: true });
+    add(body, new THREE.BoxGeometry(0.16, 0.02, 0.012), goldMat, 0.05, 1.39, -0.181, { noshadow: true });
+    add(body, new THREE.TorusGeometry(0.17, 0.014, 6, 20, 2.2), goldMat, 0, 1.4, -0.02, { rot: [0.2, 0, -1.1 - 0.0], noshadow: true });
+    // neck and head (head sized for a stylised, rather than toy, look)
+    add(body, new THREE.CylinderGeometry(0.058, 0.07, 0.14, 12), SK, 0, 1.56, 0);
+    var head = new THREE.Group(); head.position.set(0, 1.79, 0); head.scale.setScalar(1.1); body.add(head);
+    add(head, new THREE.SphereGeometry(0.17, 24, 18), SK, 0, 0.01, 0, { sc: [0.9, 1.08, 0.96], ol: 1.035 });            // skull
+    add(head, new THREE.SphereGeometry(0.105, 16, 12), SK, 0, -0.095, -0.05, { sc: [0.92, 0.8, 0.95], noline: true });  // jaw and chin
+    add(head, new THREE.SphereGeometry(0.036, 10, 8), SK, -0.158, -0.01, 0.0, { sc: [0.55, 1, 0.8], noline: true });    // ears
+    add(head, new THREE.SphereGeometry(0.036, 10, 8), SK, 0.158, -0.01, 0.0, { sc: [0.55, 1, 0.8], noline: true });
+    var eyeM = new THREE.MeshBasicMaterial({ color: 0x120c0a }), whiteM = new THREE.MeshBasicMaterial({ color: 0xf3ead8 }), irisM = new THREE.MeshBasicMaterial({ color: new THREE.Color(look.eye || '#3b2414') });
+    [-1, 1].forEach(function (sg) {
+      var ex = sg * 0.06;
+      add(head, new THREE.SphereGeometry(0.036, 14, 10), whiteM, ex, 0.02, -0.142, { sc: [1.12, 0.82, 0.5], noshadow: true });
+      add(head, new THREE.SphereGeometry(0.024, 12, 10), irisM, ex, 0.018, -0.158, { sc: [1, 1, 0.5], noshadow: true });
+      add(head, new THREE.SphereGeometry(0.0125, 8, 8), eyeM, ex, 0.018, -0.165, { noshadow: true });
+      add(head, new THREE.SphereGeometry(0.007, 6, 6), whiteM, ex + 0.008, 0.028, -0.17, { noshadow: true });
+      add(head, new THREE.SphereGeometry(0.04, 12, 8, 0, 6.3, 0, 1.2), skinD, ex, 0.026, -0.14, { rot: [-1.75, 0, 0], sc: [1.14, 1, 0.55], noshadow: true, noline: true });   // upper lid
+      add(head, new THREE.CapsuleGeometry(0.009, 0.062, 3, 6), hairM, ex, 0.082, -0.145, { rot: [0, 0, Math.PI / 2 + sg * 0.14], noshadow: true });   // brow
     });
-    add(head, new THREE.ConeGeometry(0.026, 0.07, 6), skin, 0, -0.025, -0.158, { rot: [-1.2, 0, 0], noshadow: true });
-    add(head, new THREE.TorusGeometry(0.04, 0.009, 5, 10, 3.0), lam(0x3a1f18), 0, -0.065, -0.15, { rot: [0, 0, Math.PI + 0.07], noshadow: true });
-    [-0.1, 0.1].forEach(function (cx) { add(head, new THREE.SphereGeometry(0.03, 6, 5), new THREE.MeshBasicMaterial({ color: 0xd9735a, transparent: true, opacity: 0.35 }), cx, -0.04, -0.135, { sc: [1, 0.7, 0.4], noshadow: true }); });
+    add(head, new THREE.SphereGeometry(0.03, 10, 8), SK, 0, -0.03, -0.158, { sc: [1, 1.25, 0.95], noline: true });                        // nose
+    add(head, new THREE.SphereGeometry(0.015, 8, 6), skinD, -0.02, -0.048, -0.163, { noshadow: true, noline: true });                       // nostrils
+    add(head, new THREE.SphereGeometry(0.015, 8, 6), skinD, 0.02, -0.048, -0.163, { noshadow: true, noline: true });
+    add(head, new THREE.CapsuleGeometry(0.01, 0.042, 3, 8), lam(0x6b2f27), 0, -0.088, -0.148, { rot: [0, 0, Math.PI / 2], noshadow: true, noline: true });     // lips
+    add(head, new THREE.TorusGeometry(0.036, 0.007, 5, 12, 2.6), lam(0x2e1712), 0, -0.083, -0.15, { rot: [0, 0, Math.PI + 0.27], noshadow: true });                // smile line
+    [-0.1, 0.1].forEach(function (cx) { add(head, new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd9735a, transparent: true, opacity: 0.22 }), cx, -0.04, -0.13, { sc: [1, 0.7, 0.4], noshadow: true, noline: true }); });
     // hair / headwear
     var hs = look.hair || 'none';
     if (hs === 'wrap') {
@@ -114,14 +130,18 @@
       add(head, new THREE.SphereGeometry(0.19, 12, 8, 0, 6.3, 0, 1.3), hairM, 0, 0.03, 0.03);
       add(head, new THREE.ConeGeometry(0.07, 0.2, 7), hairM, 0, -0.17, -0.1, { rot: [0.2, 0, 0] });         // beard
     }
-    // arms (pivot at shoulder)
-    var arms = [];
+    // arms: shoulder pivot, upper arm (sleeve), elbow pivot, forearm with bracelet, a real hand
+    var arms = [], elbows = [];
     [-1, 1].forEach(function (sgn) {
       var p = new THREE.Group(); p.position.set(sgn * 0.27, 1.46, 0);
-      add(p, new THREE.CylinderGeometry(0.075, 0.065, 0.5, 8), robe, 0, -0.24, 0);
-      add(p, new THREE.SphereGeometry(0.075, 8, 7), skin, 0, -0.53, 0);
-      add(p, new THREE.CylinderGeometry(0.065, 0.065, 0.05, 8), accent, 0, -0.38, 0, { noshadow: true });
-      body.add(p); arms.push(p);
+      add(p, new THREE.CapsuleGeometry(0.068, 0.15, 5, 12), robe, 0, -0.14, 0);
+      add(p, new THREE.TorusGeometry(0.07, 0.014, 6, 14), accent, 0, -0.245, 0, { rot: [Math.PI / 2, 0, 0], noshadow: true });
+      var el = new THREE.Group(); el.position.set(0, -0.27, 0); p.add(el);
+      add(el, new THREE.CapsuleGeometry(0.052, 0.13, 5, 12), SK, 0, -0.12, 0);
+      add(el, new THREE.TorusGeometry(0.056, 0.012, 6, 14), goldMat, 0, -0.2, 0, { rot: [Math.PI / 2, 0, 0], noshadow: true });
+      add(el, new THREE.SphereGeometry(0.056, 12, 10), SK, 0, -0.3, -0.005, { sc: [0.9, 1.15, 0.7] });                   // hand
+      add(el, new THREE.SphereGeometry(0.02, 8, 6), SK, sgn * -0.04, -0.285, -0.02, { noline: true });                      // thumb
+      body.add(p); arms.push(p); elbows.push(el);
     });
     // prop that says what they do
     var ac = look.acc;
@@ -138,7 +158,7 @@
     else if (ac === 'halo') { add(head, new THREE.TorusGeometry(0.22, 0.012, 6, 24), glowMat, 0, 0.36, 0.04, { rot: [Math.PI / 2, 0, 0], noshadow: true }); }
     else if (ac === 'cane') { add(arms[1], new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), lam(0x6b4a2c), 0.0, -0.9, -0.1); }
     g.scale.setScalar(scale);
-    g.userData = { legs: legs, arms: arms, body: body };
+    g.userData = { legs: legs, arms: arms, body: body, knees: knees, elbows: elbows };
     return g;
   }
 
@@ -147,13 +167,18 @@
     var u = o.group.userData; if (!u.legs) return;
     var ph = now * 0.009 + o.x * 0.7;
     if (o.moving) {
-      var sw = Math.sin(ph) * 0.55;
+      var sw = Math.sin(ph) * 0.55, sw2 = Math.sin(ph + Math.PI);
       u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
+      u.knees[0].rotation.x = Math.max(0, -Math.cos(ph)) * 0.8; u.knees[1].rotation.x = Math.max(0, Math.cos(ph)) * 0.8;
       u.arms[0].rotation.x = -sw * 0.7; u.arms[1].rotation.x = sw * 0.7;
+      u.elbows[0].rotation.x = -0.25 - Math.max(0, sw) * 0.5; u.elbows[1].rotation.x = -0.25 - Math.max(0, -sw) * 0.5;
+      u.body.position.y = Math.abs(Math.sin(ph)) * 0.03; u.body.rotation.y = Math.sin(ph) * 0.05;
     } else {
       var br = Math.sin(now * 0.0016 + o.x) * 0.03;
-      u.legs[0].rotation.x *= 0.8; u.legs[1].rotation.x *= 0.8;
+      u.legs[0].rotation.x *= 0.8; u.legs[1].rotation.x *= 0.8; u.knees[0].rotation.x *= 0.8; u.knees[1].rotation.x *= 0.8;
       u.arms[0].rotation.x = br; u.arms[1].rotation.x = -br;
+      u.elbows[0].rotation.x = -0.12; u.elbows[1].rotation.x = -0.12;
+      u.body.position.y = Math.sin(now * 0.0016 + o.x) * 0.006; u.body.rotation.y *= 0.9;
     }
   }
 

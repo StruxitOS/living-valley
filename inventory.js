@@ -11,6 +11,10 @@
     charcoal: { name: 'Charcoal', icon: '\u25A0', desc: 'Black and light. It pulls the bad taste and the poison out of water.' },
     sand:     { name: 'Clean sand', icon: '\u2593', desc: 'Fine sand from the channel bank. A filter layer.' },
     gravel:   { name: 'Gravel', icon: '\u2234', desc: 'Coarse stones from the old road. The first layer a filter needs.' },
+    cans:     { name: 'Water cans', icon: '\u2602', desc: 'Clear water from the filter. Not yet safe to drink. It must be boiled.' },
+    wood:     { name: 'Firewood', icon: '\u2261', desc: 'Dry acacia. Two pieces boil one pot.' },
+    boiled:   { name: 'Boiled water', icon: '\u2668', desc: 'Safe to drink. Carry it to the homes that are waiting.' },
+    staff:    { name: 'Ironwood staff', icon: '\u2503', desc: 'Bokang\u2019s gift. It makes your strike much stronger. Press F to swing.' },
     cloth:    { name: 'Cotton cloth', icon: '\u25A4', desc: 'Clean cloth. It catches what the layers miss.' }
   };
 
@@ -23,7 +27,7 @@
   Inv.toggle = function (force) {
     var want = (typeof force === 'boolean') ? force : !Inv.open;
     if (want === Inv.open) return;
-    if (want && (K.S.busy || K.Dialog.active || K.QTE.active || K.paused || !K.started)) return;
+    if (want && ((K.Economy && K.Economy.isOpen()) || K.S.busy || K.Dialog.active || K.QTE.active || K.paused || !K.started)) return;
     Inv.open = want; K.invOpen = want;
     el.inv.classList.toggle('show', want);
     if (want) { if (document.exitPointerLock) { try { document.exitPointerLock(); } catch (e) { } } Inv.show(Inv.tab); K.Log.once('opened_inventory'); }
@@ -37,6 +41,8 @@
       if (S.parts[k]) out.push({ id: k, n: 1, note: 'carried' });
       else if (S.installed[k]) out.push({ id: k, n: 1, note: 'fitted' });
     });
+    [['cans', S.cans], ['wood', S.wood], ['boiled', S.boiled]].forEach(function (p) { if (p[1] > 0) out.push({ id: p[0], n: p[1], note: '' }); });
+    if (S.staff) out.push({ id: 'staff', n: 1, note: S.staffBound ? 'bound' : '' });
     ['charcoal', 'sand', 'gravel', 'cloth'].forEach(function (k) { if (S.inv[k] > 0) out.push({ id: k, n: S.inv[k], note: S.filterBuilt ? 'used' : '' }); });
     return out;
   };
@@ -77,7 +83,7 @@
     el.invStatus.innerHTML =
       '<div class="lvbig">Level ' + St.lv + '</div>' +
       bar('XP', St.xp, St.need(), 'xpf') + bar('Health (HP)', St.hp, St.maxHP(), 'hpf') + bar('Energy (EP)', St.ep, St.maxEP(), 'epf') +
-      '<div class="srow"><span>Defence (DF)</span><b>' + St.df() + '</b></div>' +
+      '<div class="srow"><span>Defence (DF)</span><b>' + St.df() + '</b></div><div class="srow"><span>Marks</span><b>' + K.S.marks + '</b></div>' +
       '<p class="small">HP is your life. EP is spent by running and jumping and comes back when you rest. DF reduces every hit you take. You earn XP by finding things out and fixing things, and each level restores you and makes you stronger.</p>';
   }
 
@@ -88,6 +94,9 @@
     { id: 'ask', text: function () { return 'Ask five questions (' + Math.min(5, (K.S.flags.topics || 0)) + '/5)'; }, done: function () { return (K.S.flags.topics || 0) >= 5; }, xp: 40 },
     { id: 'ruin', text: function () { return 'Visit the ruin to the east'; }, done: function () { return K.S.flags.ruin || K.Log.has('ruin_entered'); }, xp: 0 },
     { id: 'ridge', text: function () { return 'Climb to the ring of stones on the north ridge'; }, done: function () { return K.S.flags.ridge || K.Log.has('ridge_reached'); }, xp: 0 },
+    { id: 'water6', text: function () { return 'Bring safe water to six homes (' + Math.min(6, K.Economy.servedCount()) + '/6)'; }, done: function () { return K.Economy.servedCount() >= 6; }, xp: 0 },
+    { id: 'lore5', text: function () { return 'Read five old-world ruins (' + Math.min(5, K.Economy.loreCount()) + '/5)'; }, done: function () { return K.Economy.loreCount() >= 5; }, xp: 70 },
+    { id: 'wraith3', text: function () { return 'Drive off three dust wraiths (' + Math.min(3, K.S.kills || 0) + '/3)'; }, done: function () { return (K.S.kills || 0) >= 3; }, xp: 60 },
     { id: 'lv3', text: function () { return 'Reach level 3'; }, done: function () { return K.Stats.lv >= 3; }, xp: 100 },
     { id: 'night', text: function () { return 'Survive a night in the valley'; }, done: function () { return K.Sky.day >= 2 && K.Sky.t > 0.3; }, xp: 60 }
   ];

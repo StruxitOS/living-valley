@@ -70,6 +70,10 @@ window.KESA_DATA.topics = {
   ],
 
   orion: [
+    { label: 'Is clear water safe to drink?', when: 'clean', flag: 'boilTaught', lines: [
+      "Clear is not the same as clean. The filter takes out the dirt and the black. It does not take out what you cannot see.",
+      "Boil it. A full rolling boil, then let it cool. Fire is the oldest medicine we have.",
+      "Fill the cans at the filter. Gather firewood from the piles in the bush, two pieces for each pot. Light the fire in the plaza. Then carry the water to the homes. Start with the ones with children."] },
     { label: 'What do you do here?', lines: [
       "Fevers, cuts, bad teeth, and the occasional broken heart. Mostly fevers.",
       "The old world could cure nearly all of it. I'm teaching myself from what survived.",
@@ -102,6 +106,13 @@ window.KESA_DATA.topics = {
   ],
 
   bokang: [
+    { label: 'Do you have something I can fight with?', when: 'lv2', flag: 'gotStaff', lines: {
+      base: ["At night the dust stands up. Dust wraiths. They come from the edges where the lamps do not reach.",
+      "They cannot cross the plaza. Stay near the fire and the lamps, and they lose interest. Walk out into the dark and you will meet them.",
+      "Take this. Ironwood, I cut it myself. Press F or tap STRIKE. Swing when they are close, and not before. A tired arm is worse than none."] } },
+    { label: 'How do you boil water without a kettle?', when: 'clean', flag: 'boilTaught', lines: [
+      "A clay pot, a fire and patience. No lid needed. Watch for the big rolling bubbles.",
+      "Orion will tell you why. I only know how. Dry acacia burns clean. Two pieces a pot."] },
     { label: 'What are you making?', lines: [
       "Whatever the valley asks for. Hinges. Pots. Once, a prosthetic hand.",
       "I don't make new metal. I convince old metal to try again.",

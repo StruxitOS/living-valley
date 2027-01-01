@@ -50,6 +50,8 @@
     return c;
   }
 
+  K.addCollider = addCollider;
+
   // true if a circle at (x,z) with radius r overlaps any active collider
   K.blocked = function (x, z, r) {
     r = r || 0.4;
@@ -185,13 +187,22 @@
     var dish = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 0.2, 0.5, 16), mat(C.concreteDark));
     dish.position.set(-30, K.height(-30, 19) + 8.4, 19.7); dish.rotation.x = -1.2; dish.castShadow = true; scene.add(dish);
 
-    // ---- new construction (the skin) ----
-    [[-30, -13, 6, 5, 3.4], [-18, -18, 5, 5, 3.2], [6.5, -13, 5, 5, 3.4], [36, -14, 5, 5, 3.2],
-     [-18, 16, 5, 5, 3.2], [-1, 17, 5, 5, 3.4], [14, 17, 5, 5, 3.2], [30, 19, 5, 5, 3.4], [46, 18, 5, 5, 3.2], [-38, 10, 5, 5, 3.2]
-    ].forEach(function (h, i) { house(h[0], h[1], h[2], h[3], h[4], { dark: i % 2 === 1 }); });
-    house(-22, -10, 6, 5, 3.2);       // Zuri's workshop
-    house(14, -9, 6, 5, 3.4);         // Orion's clinic
-    house(28, -7, 6, 5, 3.2, { dark: true });  // Bokang's workshop
+    // ---- new construction (the skin): six building types, each with its own silhouette ----
+    K.rondavel(-18, -18, 2.4, { household: 'the Sithole home', cloth: 'r' });
+    K.rondavel(6.5, -13, 2.3, { household: 'the Nkosi home', dark: true, cloth: 't' });
+    K.rondavel(-18, 16, 2.4, { household: 'the Khumalo home', dark: true });
+    K.rondavel(14, 17, 2.3, { household: 'the Banda home', cloth: 'r' });
+    K.rondavel(-38, 10, 2.2, { household: 'the Ncube home', dark: true, cloth: 't' });
+    K.flatHouse(-30, -13, 6, 5, { household: 'the Dube home', mural: 'a', cloth: 'r' });
+    K.flatHouse(-1, 17, 5.4, 4.8, { household: 'the Phiri home', mural: 'b', cloth: 't' });
+    K.flatHouse(46, 18, 5.6, 4.8, { household: 'the Mbeki home', mural: 'c', cloth: 'r' });
+    K.podHome(36, -14, { household: 'the Molefe home' });
+    K.podHome(30, 19, { household: 'the Tau home', yaw: 0.2 });
+    K.workshop(-22, -10);                 // Zuri
+    K.clinicDome(13.5, -12.5);            // Orion
+    K.forge(31, -9);                      // Bokang
+    K.granary(-26, 6); K.granary(22, 14); K.granary(40, -2);
+    K.stoneArc(-12, -31, 5.5, 0.15, 3.0, 2.3);      // the council enclosure
     // earth annexes built into the old vaults
     box(-13.5, -16, 3, 3.2, 5, mat(C.earth), { collide: true });
     box(18.4, -17, 3, 3.2, 4.5, mat(C.earthDark), { collide: true });
@@ -227,22 +238,7 @@
     addCollider(-9.5, -6.5, 13.5, 16.5);
     K.refs.pumpPos = new THREE.Vector3(-8, 1.4, 10.6);
 
-    // ---- baobab-like trees, rocks and prayer-flag lines ----
-    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    var placed = 0;
-    for (var tries = 0; tries < 200 && placed < 16; tries++) {
-      var tx = -52 + rnd() * 128, tz = -62 + rnd() * 108;
-      if (Math.abs(tz - K.cz(tx)) < 8 || K.blocked(tx, tz, 3.5) || K.dist(tx, tz, 0, -6) < 14) continue;
-      if (tx < -50 && tz > -6 && tz < 14) continue;
-      baobab(tx, tz, 0.8 + rnd() * 0.7); placed++;
-    }
-    for (var rk = 0; rk < 40; rk++) {
-      var rx = -60 + rnd() * 140, rz = -70 + rnd() * 120;
-      if (Math.abs(rz - K.cz(rx)) < 3 || K.blocked(rx, rz, 1.5)) continue;
-      var rs = 0.3 + rnd() * 0.7, rm = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), mat(rnd() < 0.5 ? C.stone : C.concreteDark));
-      rm.position.set(rx, K.height(rx, rz) + rs * 0.3, rz); rm.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); rm.castShadow = true; scene.add(rm);
-      if (rs > 0.55) addCollider(rx - rs * 0.8, rx + rs * 0.8, rz - rs * 0.8, rz + rs * 0.8);
-    }
+    // ---- prayer-flag lines (the trees, rocks and bushes are built later by region.js) ----
     flagLine(-6, -8.5, 5, -9.4); flagLine(-4, -2, 9, -3.2); flagLine(-18, -18, -6, -8.5);
 
     // ---- terrace retaining marks, viewpoint, ruin, facility, hook ----

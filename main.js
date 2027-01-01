@@ -39,12 +39,14 @@
     K.buildTerrain(scene);
     K.buildWorld();
     K.buildNpcs();
+    K.buildEnvironment();
     K.buildWarden();
     K.Guide.init();
     K.HUD.init();
-    K.Stats.init(); K.QTE.init(); K.Inventory.init();
+    K.Stats.init(); K.QTE.init(); K.Inventory.init(); K.Economy.init(); K.Wraiths.init();
     K.buildInteractions();
     K.buildMissionWorld();
+    K.buildEconomy();
     K.initInput(canvas);
     K.player.reset();
     onResize();
@@ -59,6 +61,7 @@
       if (K.Save.peek() && !confirm('Start a new game? Your saved progress will be replaced the next time the game saves.')) return;
       startGame(false);
     };
+    if (K.params.get('fresh')) K.Save.clear();
     var sv = K.Save.peek();
     if (sv) { K.qs('contBtn').style.display = 'inline-block'; K.qs('contInfo').textContent = 'Saved game found: ' + K.Save.summary(sv); K.qs('startBtn').className = 'secondary'; K.qs('startBtn').textContent = 'New game'; }
     K.qs('contBtn').onclick = function () { startGame(true); };
@@ -92,6 +95,13 @@
     requestAnimationFrame(frame);
   }
 
+  K.showError = function (msg) {
+    var b = document.getElementById('errBox');
+    if (!b) { b = document.createElement('div'); b.id = 'errBox'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font:13px/1.4 monospace;max-height:30vh;overflow:auto'; document.body.appendChild(b); }
+    b.textContent = 'Error (send a screenshot of this): ' + msg;
+  };
+  window.addEventListener('error', function (e) { K.showError((e.message || 'error') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
+
   function startGame(cont) {
     var sel = document.querySelector('input[name=rv]:checked');
     K.returnVariant = sel ? sel.value : 'audio';
@@ -100,7 +110,7 @@
     K.Audio.init();
     var snap = cont ? K.Save.peek() : null;
     if (!cont) K.Save.clear();
-    if (snap) K.Save.apply(snap);
+    if (snap) { try { K.Save.apply(snap); } catch (err) { K.Save.clear(); K.S = K.S; K.showError('Saved game could not be loaded (' + err.message + '). Starting fresh.'); location.search = '?fresh=1'; return; } }
     if (K.Audio.ctx && K.Audio.ctx.state === 'suspended') K.Audio.ctx.resume();
     K.started = true; K.paused = false;
     K.qs('start').classList.remove('show');
@@ -143,6 +153,9 @@
     K.updateWater(dt);
     K.updateHook(dt, time);
     K.Stats.update(dt);
+    K.Env.update(dt, now);
+    K.Economy.update(dt);
+    K.Wraiths.update(dt);
     K.QTE.update(dt);
     K.Sky.update(dt, camera);
     K.updateTimeOfDay(dt, now);

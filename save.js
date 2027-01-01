@@ -4,8 +4,8 @@
    Export gives a text code that moves progress to another device. */
 (function (K) {
   var KEY = 'kesa_living_valley_save_v1';
-  var Sv = K.Save = { VERSION: 4, lastAt: 0 };
-  var MILESTONES = { return_end: 1, valve_found_ruin: 1, valve_taken_pump: 1, seal_taken: 1, coupling_taken: 1, installed_valve: 1, installed_seal: 1, installed_coupling: 1, water_started: 1, settlement_noticed: 1, ridge_reached: 1, looked_at_structure: 1, filter_built: 1, water_clean: 1, level_up: 1, door_forced: 1, got_charcoal: 1, got_sand: 1, got_gravel: 1, got_cloth: 1 };
+  var Sv = K.Save = { VERSION: 5, lastAt: 0 };
+  var MILESTONES = { return_end: 1, valve_found_ruin: 1, valve_taken_pump: 1, seal_taken: 1, coupling_taken: 1, installed_valve: 1, installed_seal: 1, installed_coupling: 1, water_started: 1, settlement_noticed: 1, ridge_reached: 1, looked_at_structure: 1, filter_built: 1, water_clean: 1, level_up: 1, door_forced: 1, got_charcoal: 1, got_sand: 1, got_gravel: 1, got_cloth: 1, water_boiled: 1, delivered: 1, all_served: 1, got_staff: 1, wraith_down: 1, lore_read: 1, bought: 1 };
 
   function store() { try { return window.localStorage; } catch (e) { return null; } }
 

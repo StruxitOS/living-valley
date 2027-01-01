@@ -21,6 +21,8 @@
       filterBuilt: false,        // the filtration system exists
       waterClean: false,         // the water now runs clear
       gear: { df: 0 },
+      marks: 0, cans: 0, wood: 0, boiled: 0, staff: false, staffBound: false, kills: 0,
+      woodTaken: {}, served: {}, lore: {},
       xpGiven: {},               // XP already paid
       side: {},                  // optional goals completed
       journal: [],               // main goals seen: { text, done }

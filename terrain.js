@@ -37,20 +37,30 @@
 
   function baseColor(x, z, h, out) {
     var t = K.smoothstep(14, 84, -z);
-    var r = 0.64, g = 0.55, b = 0.42;                       // dry earth
-    // rock on the steep ridge
-    var rock = K.smoothstep(0.3, 0.9, t);
-    r = K.lerp(r, 0.55, rock); g = K.lerp(g, 0.5, rock); b = K.lerp(b, 0.46, rock);
-    // darker bed in the channel
+    var nz = K.vnoise ? K.vnoise(x, z) : 0.5;
+    // bushveld floor: red-ochre sand blended with golden grassveld and iron-rich patches
+    var r = 0.52, g = 0.38, b = 0.24;
+    var grass = K.smoothstep(0.46, 0.66, nz);
+    r = K.lerp(r, 0.58, grass); g = K.lerp(g, 0.5, grass); b = K.lerp(b, 0.27, grass);
+    var iron = K.smoothstep(0.55, 0.3, nz) * 0.6;
+    r = K.lerp(r, 0.46, iron); g = K.lerp(g, 0.27, iron); b = K.lerp(b, 0.19, iron);
+    // stony north slope: dark ironstone with orange lichen blotches
+    var rock = K.smoothstep(0.25, 0.85, t);
+    var lich = Math.max(0, Math.sin(x * 0.9) * Math.cos(z * 0.8)) * rock;
+    r = K.lerp(r, 0.47, rock); g = K.lerp(g, 0.4, rock); b = K.lerp(b, 0.36, rock);
+    r += lich * 0.22; g += lich * 0.09;
+    // the dry river: pale sand and gravel
     var df = K.smoothstep(-57, -50, x);
     var d = Math.abs(z - K.cz(x));
-    var bed = (1 - K.smoothstep(1.0, 3.2, d)) * df;
-    r = K.lerp(r, 0.4, bed); g = K.lerp(g, 0.34, bed); b = K.lerp(b, 0.28, bed);
+    var bed = (1 - K.smoothstep(1.0, 3.8, d)) * df;
+    r = K.lerp(r, 0.72, bed); g = K.lerp(g, 0.64, bed); b = K.lerp(b, 0.48, bed);
+    // worn footpaths near the village (trampled pale earth)
+    var path = (1 - K.smoothstep(0.8, 2.6, Math.abs(z + 6 + Math.sin(x * 0.1) * 2))) * K.smoothstep(-40, -20, x) * (1 - K.smoothstep(40, 60, x));
+    r = K.lerp(r, 0.66, path * 0.6); g = K.lerp(g, 0.54, path * 0.6); b = K.lerp(b, 0.4, path * 0.6);
     // withered fields: dull olive-brown
     var field = fieldWeight(x, z);
     r = K.lerp(r, 0.52, field * 0.7); g = K.lerp(g, 0.47, field * 0.7); b = K.lerp(b, 0.30, field * 0.7);
-    // a little variation so the greybox does not look flat
-    var n = 0.04 * Math.sin(x * 0.7 + z * 0.3) * Math.cos(z * 0.6);
+    var n = 0.035 * Math.sin(x * 0.7 + z * 0.3) * Math.cos(z * 0.6) + 0.025 * Math.sin(x * 2.3) * Math.sin(z * 2.1);
     out[0] = r + n; out[1] = g + n; out[2] = b + n;
   }
 

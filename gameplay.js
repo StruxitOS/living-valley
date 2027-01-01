@@ -13,6 +13,7 @@
   K.facilityPower = 0;
 
   function reg(o) { interactables.push(o); }
+  K.regInteract = reg; K.interactables = interactables;
   function v3(x, y, z) { return new THREE.Vector3(x, y, z); }
 
   var seenStage = {};
@@ -42,6 +43,8 @@
         if (t.when === 'water') return S.water;
         if (t.when === 'mission') return S.flags.filterMission && !S.waterClean;
         if (t.when === 'clean') return S.waterClean;
+        if (t.when === 'lv2') return S.waterClean && K.Stats.lv >= 2;
+        if (t.when === 'boil') return S.waterClean && S.flags.boilTaught;
         return true;
       });
       var opts = shown.map(function (t) {
@@ -341,8 +344,10 @@
     if (timers.lampsAt !== null) {
       K.lamps.forEach(function (l) {
         var due = timers.lampsAt + K.clamp((l.x + 40) / 90, 0, 1) * 9000;
-        if (!l.on && now > due) { l.on = true; l.mat.color.setHex(0xffd27a); }
+        if (!l.on && (now > due || l.forceOn)) { l.on = true; l.mat.color.setHex(0xffd27a); }
       });
+    } else if (K.lamps) {
+      K.lamps.forEach(function (l) { if (!l.on && l.forceOn) { l.on = true; l.mat.color.setHex(0xffd27a); } });
     }
     if (timers.hookAt !== null && now > timers.hookAt && !K.refs.hook.revealing) { K.revealHook(); L.event('horizon_structure_visible'); }
 
@@ -372,7 +377,7 @@
     return { x: x, z: z };
   }
   var MATS = {
-    charcoal: { name: 'charcoal', at: [30.5, -7.5], color: 0x1d1b1a, shape: 'mound', msg: 'Charcoal collected' },
+    charcoal: { name: 'charcoal', at: [34, -6.5], color: 0x1d1b1a, shape: 'mound', msg: 'Charcoal collected' },
     cloth:    { name: 'cloth', at: [6.5, -30.5], color: 0xe9e1cf, shape: 'cloth', msg: 'Clean cloth collected' },
     sand:     { name: 'sand', at: [22, K.cz(22) + 4.6], color: 0xdcc58e, shape: 'mound', msg: 'Clean sand collected' },
     gravel:   { name: 'gravel', at: [50, -15], color: 0x8f8a82, shape: 'mound', msg: 'Gravel collected' }
@@ -511,6 +516,7 @@
       K.DATA.barks.forEach(function (b, i) { timers.firedBarks[i] = true; });
     }
     if (S.filterBuilt && filterGroup) showFilter();
+    if (K.Economy) K.Economy.restore();
     K.updateWater(0);
   };
 

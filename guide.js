@@ -27,7 +27,17 @@
       };
       return { t: 'The water is black. Build a filter: ' + hints[next][0], s: 'Materials: ' + n + ' of 4  (talk to Orion if you want to know why)', target: M.mats[next].pos, name: hints[next][1] };
     }
-    if (S.waterClean) return { t: 'The water runs clear. Talk to people, level up, and look beyond the hills.', s: 'More of the valley opens in the next version.', target: null };
+    if (S.waterClean) {
+      var E = K.Economy, n = E.servedCount(), goal = E.GOAL;
+      if (!F.boilTaught) return { t: 'The water runs clear, but is it safe? Ask Orion.', s: 'Clear is not the same as clean.', target: K.npcs.orion.group.position, name: 'Orion' };
+      if (n < goal) {
+        var sub = 'Homes served: ' + n + ' of ' + goal + '  \u00B7  Marks: ' + S.marks;
+        if (S.boiled > 0) { var hh = K.households.filter(function (h) { return !h.served; }).sort(function (a, b) { return K.dist(a.x, a.z, K.player.x, K.player.z) - K.dist(b.x, b.z, K.player.x, K.player.z); })[0]; return { t: 'Carry the boiled water to the homes.', s: sub + '  \u00B7  cans left: ' + S.boiled, target: hh.pos, name: hh.name }; }
+        if (S.cans > 0) { if (S.wood < 2) { var wp = K.Economy.nearestWood(); return { t: 'Gather firewood for the fire (2 pieces).', s: sub, target: wp, name: 'Firewood' }; } return { t: 'Light the fire in the plaza and boil the water.', s: sub, target: K.Economy.hearthPos(), name: 'Plaza fire' }; }
+        return { t: 'Fill the water cans at the filter.', s: sub, target: R.filterPos, name: 'Filter' };
+      }
+      return { t: 'The valley drinks safe water. Explore, read the old ruins, and be home before dark.', s: 'Marks: ' + S.marks + '  \u00B7  Night brings dust wraiths. Bokang has a staff for you at level 2.', target: null };
+    }
     if (F.lookedStructure) return { t: 'You have seen it. Talk to Orion about the black water.', s: 'Wander as long as you like.', target: K.npcs.orion.group.position, name: 'Orion' };
     if (S.changeDone) return { t: 'Something has appeared in the north. Climb to the ring of stones on the ridge.', s: '', target: R.viewpoint, name: 'Ridge stones' };
     if (S.water) return { t: 'The water is coming. Watch it travel.', s: '', target: null };

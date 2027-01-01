@@ -14,7 +14,7 @@
   var COLORS = {
     dayTop: [0.42, 0.60, 0.82], dayHor: [0.93, 0.80, 0.60],
     duskTop: [0.30, 0.34, 0.60], duskHor: [1.0, 0.52, 0.28],
-    nightTop: [0.015, 0.025, 0.08], nightHor: [0.05, 0.07, 0.15]
+    nightTop: [0.04, 0.06, 0.16], nightHor: [0.10, 0.13, 0.26]
   };
   function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function sm(a, b, x) { var t = K.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -150,9 +150,9 @@
       K.lights.dir.color.setRGB(1, K.lerp(0.55, 0.88, K.clamp(e * 2.2, 0, 1)), K.lerp(0.3, 0.72, K.clamp(e * 2.2, 0, 1)));
     }
     Sk.dirI = sunI;
-    var moonI = 0.34 * night * (1 - 0.65 * Sk.cover);
+    var moonI = 0.55 * night * (1 - 0.65 * Sk.cover);
     if (K.lights.moon) { K.lights.moon.intensity = moonI; K.lights.moon.visible = moonI > 0.01; }
-    Sk.hemiI = K.lerp(0.34, 0.85, K.clamp(day + dusk * 0.55, 0, 1)) * (1 - 0.12 * Sk.cover);
+    Sk.hemiI = K.lerp(0.55, 0.85, K.clamp(day + dusk * 0.55, 0, 1)) * (1 - 0.12 * Sk.cover);
     if (K.lights.hemi) {
       K.lights.hemi.color.setRGB(K.lerp(0.45, 1.0, 1 - night), K.lerp(0.55, 0.91, 1 - night), K.lerp(0.85, 0.78, 1 - night));
       K.lights.hemi.groundColor.setRGB(K.lerp(0.14, 0.48, 1 - night), K.lerp(0.14, 0.39, 1 - night), K.lerp(0.24, 0.28, 1 - night));
