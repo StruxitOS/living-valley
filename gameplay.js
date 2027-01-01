@@ -43,6 +43,7 @@
         if (t.when === 'water') return S.water;
         if (t.when === 'mission') return S.flags.filterMission && !S.waterClean;
         if (t.when === 'clean') return S.waterClean;
+        if (t.when === 'weapon') return S.knowledge;
         if (t.when === 'lv2') return S.waterClean && K.Stats.lv >= 2;
         if (t.when === 'boil') return S.waterClean && S.flags.boilTaught;
         return true;

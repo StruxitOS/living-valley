@@ -171,3 +171,24 @@ body.touch #btnJump, body.touch #btnBag { display: flex; }
 #shMsg { margin-top: 8px; font-size: 13px; opacity: .8; min-height: 1.2em; }
 #btnStrike { position: fixed; right: 26px; bottom: 12%; width: 74px; height: 74px; border-radius: 50%; background: rgba(220,90,70,.38); border: 2px solid rgba(255,140,120,.85); display: none; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; z-index: 6; user-select: none; -webkit-user-select: none; }
 body.touch #btnStrike { display: flex; }
+
+#btnStrike { right: 26px; bottom: 8px; width: 66px; height: 66px; font-size: 12px; }
+#btnBlock { position: fixed; right: 104px; bottom: 8px; width: 58px; height: 58px; border-radius: 50%; background: rgba(90,160,200,.36); border: 2px solid rgba(140,200,240,.85); display: none; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; z-index: 6; user-select: none; -webkit-user-select: none; touch-action: none; }
+body.touch #btnBlock { display: flex; }
+#tip { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); max-width: min(420px, 64vw); padding: 8px 14px; background: rgba(24,18,12,.82); border: 1px solid rgba(232,194,122,.55); border-radius: 18px; font-size: 14px; line-height: 1.3; text-align: center; opacity: 0; transition: opacity .35s; pointer-events: none; z-index: 5; }
+#tip.show { opacity: 1; }
+#card { position: fixed; right: 10px; top: 20%; width: min(290px, 46vw); padding: 10px 12px; background: rgba(24,18,12,.9); border: 1px solid #c86a4a; border-radius: 10px; font-size: 12.5px; line-height: 1.35; display: none; z-index: 7; }
+#card.show { display: block; } #card small { display: block; opacity: .55; margin-top: 4px; font-size: 10.5px; }
+#card i { color: #e8c27a; font-style: normal; font-weight: 700; margin-right: 4px; } .cTitle { font-size: 15px; color: #ff9a7a; } .cWhere { opacity: .75; margin-bottom: 4px; } .cTip { margin-top: 4px; color: #9fd0ff; }
+#defBar { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: min(280px, 44vw); text-align: center; font-size: 12px; display: none; z-index: 5; pointer-events: none; background: rgba(24,18,12,.7); padding: 4px 8px; border-radius: 8px; }
+#defBar.show { display: block; } .dbar { height: 7px; background: rgba(255,255,255,.15); border-radius: 4px; margin-top: 3px; overflow: hidden; } #defFill { height: 100%; width: 100%; background: #5ac8b0; transition: width .2s; }
+
+#card { right: auto; left: 10px; top: 96px; width: min(250px, 38vw); font-size: 11.5px; padding: 8px 10px; }
+body:not(.touch) #card { left: auto; right: 14px; top: 160px; width: 300px; font-size: 13px; }
+#btnStrike { bottom: 2px; width: 62px; height: 62px; right: 22px; }
+#btnBlock { bottom: 4px; }
+@media (orientation: portrait) {
+  body.touch #objective { max-width: calc(100vw - 232px); }
+  #tip { top: 42%; max-width: 80vw; }
+  body.touch #card { top: 170px; width: 60vw; }
+}

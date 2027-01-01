@@ -14,6 +14,7 @@
     cans:     { name: 'Water cans', icon: '\u2602', desc: 'Clear water from the filter. Not yet safe to drink. It must be boiled.' },
     wood:     { name: 'Firewood', icon: '\u2261', desc: 'Dry acacia. Two pieces boil one pot.' },
     boiled:   { name: 'Boiled water', icon: '\u2668', desc: 'Safe to drink. Carry it to the homes that are waiting.' },
+    shield:   { name: 'Salvage shield', icon: '\u25D0', desc: 'Zuri\u2019s shield from an old pod door. Hold BLOCK (Q, right mouse or the BLOCK button). A block just as the hit lands is a perfect block.' },
     staff:    { name: 'Ironwood staff', icon: '\u2503', desc: 'Bokang\u2019s gift. It makes your strike much stronger. Press F to swing.' },
     cloth:    { name: 'Cotton cloth', icon: '\u25A4', desc: 'Clean cloth. It catches what the layers miss.' }
   };
@@ -42,6 +43,7 @@
       else if (S.installed[k]) out.push({ id: k, n: 1, note: 'fitted' });
     });
     [['cans', S.cans], ['wood', S.wood], ['boiled', S.boiled]].forEach(function (p) { if (p[1] > 0) out.push({ id: p[0], n: p[1], note: '' }); });
+    if (S.shield) out.push({ id: 'shield', n: 1, note: '' });
     if (S.staff) out.push({ id: 'staff', n: 1, note: S.staffBound ? 'bound' : '' });
     ['charcoal', 'sand', 'gravel', 'cloth'].forEach(function (k) { if (S.inv[k] > 0) out.push({ id: k, n: S.inv[k], note: S.filterBuilt ? 'used' : '' }); });
     return out;
@@ -111,6 +113,9 @@
     S.journal.forEach(function (j) { h += '<li class="' + (j.done ? 'done' : 'now') + '">' + (j.done ? '\u2713 ' : '\u25B6 ') + j.text + '</li>'; });
     h += '</ul><h4>Optional goals</h4><ul class="jl">';
     SIDE.forEach(function (g) { var d = S.side[g.id]; h += '<li class="' + (d ? 'done' : 'now') + '">' + (d ? '\u2713 ' : '\u25CB ') + g.text() + (g.xp && !d ? ' (+' + g.xp + ' XP)' : '') + '</li>'; });
+    h += '</ul><h4>Creatures</h4><ul class="jl">'; var seen = Object.keys(S.bestiary || {});
+    if (!seen.length) h += '<li class="now">None met yet.</li>';
+    seen.forEach(function (k) { var b = K.DATA.bestiary[k]; if (b) h += '<li class="now"><b>' + b.name + '</b>. ' + b.weapon + '. ' + b.hit + ' ' + b.danger + ' ' + b.tip + '</li>'; });
     el.invJournal.innerHTML = h + '</ul>';
   }
 })(window.KESA);

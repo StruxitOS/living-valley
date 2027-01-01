@@ -25,6 +25,10 @@ window.KESA_DATA.topics = {
   ],
 
   zuri: [
+    { label: 'Can you make me something to block with?', when: 'weapon', flag: 'gotShield', lines: [
+      "A shield. Yes. I have a pod door that was never any use as a door.",
+      "Hold the block button and face what comes at you. It takes most of the hit, but it tires you. Don't hide behind it forever.",
+      "Raise it at the last moment, just as the blow lands. A good block throws them off balance. Take it. Carry it well."] },
     { label: 'What are you building?', lines: [
       "A way to make a little go a long way. Everything here runs on a little.",
       "That coil on my back is the third version. The first two taught me humility.",
@@ -106,7 +110,7 @@ window.KESA_DATA.topics = {
   ],
 
   bokang: [
-    { label: 'Do you have something I can fight with?', when: 'lv2', flag: 'gotStaff', lines: {
+    { label: 'Do you have something I can fight with?', when: 'weapon', flag: 'gotStaff', lines: {
       base: ["At night the dust stands up. Dust wraiths. They come from the edges where the lamps do not reach.",
       "They cannot cross the plaza. Stay near the fire and the lamps, and they lose interest. Walk out into the dark and you will meet them.",
       "Take this. Ironwood, I cut it myself. Press F or tap STRIKE. Swing when they are close, and not before. A tired arm is worse than none."] } },

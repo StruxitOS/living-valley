@@ -157,7 +157,7 @@
     }
     var grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     var GR = [0xb8a458, 0xa89a4a, 0xc2b064, 0x9a9448, 0xb09050];
-    scatterInstanced(tuftGeo(), grassMat, 2600, function () {
+    scatterInstanced(tuftGeo(), grassMat, K.light ? 1100 : 2600, function () {
       var x = rr(K.bounds.x0 + 2, K.bounds.x1 - 2), z = rr(K.bounds.z0 + 2, K.bounds.z1 - 2);
       if (K.dist(x, z, K.player.x, K.player.z) < 0.01) return null;
       if (vnoise(x, z) < 0.46 && rnd() < 0.7) return null;
@@ -165,7 +165,7 @@
       var s = rr(0.45, 0.95); return { x: x, z: z, sx: s, sy: s * rr(0.7, 1.2), sz: s, c: GR[Math.floor(rnd() * GR.length)] };
     });
     // taller golden grass along the river banks and dry reeds in the bed
-    scatterInstanced(tuftGeo(), grassMat, 700, function () {
+    scatterInstanced(tuftGeo(), grassMat, K.light ? 300 : 700, function () {
       var x = rr(-52, 86), z = K.cz(x) + (rnd() < 0.5 ? 1 : -1) * rr(1.2, 4.2);
       if (K.blocked(x, z, 0.4)) return null;
       var s = rr(0.7, 1.2); return { x: x, z: z, sx: s, sy: s * 1.5, sz: s, c: 0xc8b46a };
@@ -173,7 +173,7 @@
     // mopane and thorn scrub
     var shrubGeo = new THREE.IcosahedronGeometry(0.7, 0), shrubMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     var SC = [0x6f7f3a, 0x7d8a45, 0x5f7235, 0x8a8a44];
-    scatterInstanced(shrubGeo, shrubMat, 170, function () {
+    scatterInstanced(shrubGeo, shrubMat, K.light ? 70 : 170, function () {
       var x = rr(K.bounds.x0 + 3, K.bounds.x1 - 3), z = rr(K.bounds.z0 + 3, K.bounds.z1 - 3);
       if (!free(x, z, 0.5) || vnoise(x, z) < 0.42) return null;
       var s = rr(0.7, 1.5); return { x: x, z: z, y: 0.3, sx: s * 1.3, sy: s * 0.85, sz: s, c: SC[Math.floor(rnd() * 4)] };
@@ -181,13 +181,13 @@
     // river pebbles and gravel bars
     var pebGeo = new THREE.DodecahedronGeometry(0.16, 0), pebMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     var PC = [0xd8d2c4, 0x9a8f80, 0xb0603a, 0x8a8a88, 0xe6dcc6];
-    scatterInstanced(pebGeo, pebMat, 1100, function () {
+    scatterInstanced(pebGeo, pebMat, K.light ? 400 : 1100, function () {
       var x = rr(-52, 88), z = K.cz(x) + rr(-2.4, 2.4);
       var s = rr(0.4, 1.2); return { x: x, z: z, y: 0.02, sx: s * 1.3, sy: s * 0.55, sz: s, c: PC[Math.floor(rnd() * PC.length)] };
     });
 
     // ---- wildlife ----
-    buildAnimals();
+    if (!K.light) buildAnimals();
     buildVultures();
   };
 

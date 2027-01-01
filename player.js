@@ -162,6 +162,7 @@
       var run = (In.keys['shift'] || len > 0.92 && K.touchMode) && len > 0.05 && K.Stats.canRun();
       var speed = (run ? 5.4 : 3.3);
       if (K.Stats.tired) speed *= 0.82;
+      if (K.Combat) speed *= K.Combat.speedMul;
       if (run) { K.Stats.spend(0); K.Stats.ep = Math.max(0, K.Stats.ep - 7 * dt); K.Stats.running = true; K.Stats.sinceSpend = 0; }
       if (len > 0.05) {
         var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);

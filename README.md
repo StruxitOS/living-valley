@@ -59,3 +59,9 @@ Uses three.js r149 (MIT licence, see `LICENSE-three.txt`).
 - **Marks** are the currency. Earn them by carrying boiled water to homes and driving off dust wraiths. Spend them at the four stalls (tea, cakes, wraps, vest, staff binding).
 - **Water loop:** ask Orion about boiling, fill cans at the filter, gather firewood, light the plaza fire (arrow sequence), carry the water to homes.
 - **Night:** dust wraiths come out after dark. They keep away from the plaza. Press F, click, or tap STRIKE. Bokang gives you a staff at level 2.
+
+## Version 6 (combat, tips, the Defence of the Filter)
+- **Weapons:** the ironwood staff from Bokang and a salvage shield from Zuri, both available after the Return. STRIKE (F / click / button) and BLOCK (Q / right mouse / button, hold). A block just as a hit lands is a PERFECT block: no damage, and a Rust Guard is stunned and takes double damage.
+- **Tips** replace the long text block: short hints appear once when needed (data in `src/tips.js`). Each creature shows a card the first time it comes near (`data/bestiary.js`, draft wording), and is kept in the Journal.
+- **Next goal:** after six homes drink safe water, rest at the plaza fire until dusk. Saboteurs attack the filter in three waves: silt crawlers (foul the filter), Rust Guards (hold the water) and sludge spitters (throw mud). If the filter health reaches 0 the water turns black again and must be repaired.
+- **Graphics: Light** mode (automatic on weak phones, or in the pause menu) uses fewer grass and pebble instances, hides far characters and lowers pixel density.

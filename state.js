@@ -23,6 +23,7 @@
       gear: { df: 0 },
       marks: 0, cans: 0, wood: 0, boiled: 0, staff: false, staffBound: false, kills: 0,
       woodTaken: {}, served: {}, lore: {},
+      shield: false, filterHP: 100, filterBroken: false, bestiary: {}, tips: {},
       xpGiven: {},               // XP already paid
       side: {},                  // optional goals completed
       journal: [],               // main goals seen: { text, done }

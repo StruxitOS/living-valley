@@ -1,83 +1,287 @@
-/* Night enemies: dust wraiths. Cartoon spirits of dust and dark. No blood. They come at night, keep away from the lamps of the plaza,
-   and fade at dawn. The player strikes with F, a mouse click, or the STRIKE button (fists, or a staff from Bokang). */
+/* Combat and enemies.
+   Player: STRIKE (F / click / STRIKE button) with fists or the ironwood staff; BLOCK (Q / right mouse / BLOCK button, hold) with the shield.
+   A block taken within 0.3 s of a hit is a PERFECT block: no damage, and a Rust Guard is stunned.
+   Enemies: dust wraith (night), silt crawler, Rust Guard, sludge spitter (the Defence of the Filter). Cartoon creatures, no blood; they fade away. */
 (function (K) {
-  var THREE = window.THREE, W = K.Wraiths = { list: [], cd: 0, kills: 0 }, S;
+  var THREE = window.THREE, W = K.Wraiths = K.Enemies = { list: [], shots: [], cd: 0, kills: 0, def: { active: false, t: 0, wave: 0 } }, S;
+  var C = K.Combat = { blocking: false, blockT: 0, broken: 0, strikeT: 0, speedMul: 1 };
   var PLAZA = { x: 0, z: -6, r: 15 };
-  var bodyMat = new THREE.MeshLambertMaterial({ color: 0x4a3a7a, emissive: 0x2a1a55, transparent: true, opacity: 0.9 });
-  var glow = new THREE.MeshBasicMaterial({ color: 0xff8a3a });
+  var glow = new THREE.MeshBasicMaterial({ color: 0xff8a3a }), mats = {};
+  function lam(c, e) { var k = c + '_' + (e || 0); return mats[k] || (mats[k] = new THREE.MeshLambertMaterial({ color: c, emissive: e || 0 })); }
+  function mesh(geo, mat, x, y, z, g, sc) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (sc) m.scale.set(sc[0], sc[1], sc[2]); g.add(m); return m; }
 
-  function make() {
+  // ---------- creature models ----------
+  function makeWraith() {
     var g = new THREE.Group(), pts = [];
     for (var i = 0; i <= 8; i++) pts.push(new THREE.Vector2(0.15 + Math.sin(i / 8 * 3.1) * 0.62, i * 0.2));
-    var body = new THREE.Mesh(new THREE.LatheGeometry(pts, 12), bodyMat.clone()); body.position.y = -0.4; g.add(body);
-    var head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), body.material); head.position.y = 1.35; head.scale.set(1, 1.1, 1); g.add(head);
-    [-1, 1].forEach(function (s) { var e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), glow); e.position.set(s * 0.17, 1.42, -0.38); g.add(e); });
-    for (var a = 0; a < 2; a++) { var arm = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.9, 6), body.material); arm.position.set(a ? 0.6 : -0.6, 0.6, -0.2); arm.rotation.x = -1.2; arm.rotation.z = a ? -0.6 : 0.6; g.add(arm); }
-    g.userData.body = body; return g;
+    var bm = new THREE.MeshLambertMaterial({ color: 0x4a3a7a, emissive: 0x2a1a55, transparent: true, opacity: 0.9 });
+    var body = mesh(new THREE.LatheGeometry(pts, 12), bm, 0, -0.4, 0, g); mesh(new THREE.SphereGeometry(0.45, 10, 8), bm, 0, 1.35, 0, g, [1, 1.1, 1]);
+    [-1, 1].forEach(function (s) { mesh(new THREE.SphereGeometry(0.09, 6, 5), glow, s * 0.17, 1.42, -0.38, g); var a = mesh(new THREE.ConeGeometry(0.1, 0.9, 6), bm, s * 0.6, 0.6, -0.2, g); a.rotation.set(-1.2, 0, -s * 0.6); });
+    g.userData = { body: body, mat: bm, base: 0x4a3a7a, lift: 1.0 }; return g;
   }
-  function trySpawn() { for (var i = 0; i < 12; i++) if (spawn()) return; }
-  function spawn() {
-    var P = K.player, a = Math.random() * 6.28, d = 34 + Math.random() * 22, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
-    if (x < K.bounds.x0 + 4 || x > K.bounds.x1 - 4 || z < K.bounds.z0 + 4 || z > K.bounds.z1 - 4) return false;
-    if (K.dist(x, z, PLAZA.x, PLAZA.z) < PLAZA.r + 6) return false;
-    var ok = true; K.households.forEach(function (h) { if (h.served && K.dist(x, z, h.x, h.z) < 16) ok = false; else if (K.dist(x, z, h.x, h.z) < 9) ok = false; }); if (!ok) return false;
-    var g = make(); g.position.set(x, K.height(x, z) + 1.1, z); K.scene.add(g);
-    W.list.push({ g: g, x: x, z: z, hp: 30 + 5 * K.Stats.lv, state: 'hunt', cd: 0, fade: 0, dead: false, flash: 0, ph: Math.random() * 6 });
-    return true;
+  function makeCrawler() {
+    var g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x4a4024 });
+    mesh(new THREE.SphereGeometry(0.5, 10, 8), m, 0, 0.32, 0, g, [0.9, 0.55, 1.4]);
+    mesh(new THREE.SphereGeometry(0.22, 8, 6), lam(0x3a3018), 0, 0.3, -0.62, g);
+    mesh(new THREE.SphereGeometry(0.1, 6, 5), glow, 0, 0.26, -0.82, g);
+    [-1, 1].forEach(function (s) { mesh(new THREE.SphereGeometry(0.06, 6, 5), glow, s * 0.12, 0.42, -0.7, g); for (var i = 0; i < 3; i++) { var l = mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.55, 5), m, s * 0.5, 0.18, -0.35 + i * 0.4, g); l.rotation.z = s * 1.0; } });
+    g.userData = { mat: m, base: 0x4a4024, lift: 0 }; return g;
   }
-  function remove(w) { K.scene.remove(w.g); w.g.traverse(function (o) { if (o.material && o.material !== glow) o.material.dispose && o.material.dispose(); }); }
+  function makeGuard() {
+    var g = new THREE.Group(), plate = new THREE.MeshLambertMaterial({ color: 0x6a3a22 }), dark = lam(0x2e2a28), steel = lam(0x7a7e80);
+    mesh(new THREE.BoxGeometry(0.95, 1.2, 0.55), plate, 0, 1.5, 0, g);
+    mesh(new THREE.BoxGeometry(1.2, 0.3, 0.7), steel, 0, 2.05, 0, g);
+    mesh(new THREE.SphereGeometry(0.3, 10, 8), steel, 0, 2.45, 0, g, [1, 1.1, 1]);
+    mesh(new THREE.BoxGeometry(0.34, 0.07, 0.05), glow, 0, 2.47, -0.28, g);
+    [-1, 1].forEach(function (s) { mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.0, 7), dark, s * 0.28, 0.5, 0, g); });
+    var arm = new THREE.Group(); arm.position.set(0.7, 2.0, 0); g.add(arm);
+    mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.0, 7), dark, 0, -0.5, 0, arm);
+    var club = mesh(new THREE.CylinderGeometry(0.09, 0.2, 1.3, 7), lam(0x4a3220), 0, -1.2, 0, arm);
+    var sh = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 10), plate, -0.85, 1.6, -0.1, g); sh.rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(0.5, 0.05, 5, 12), lam(0x3a9a90, 0x0a2a28), -0.85, 1.6, -0.15, g);
+    g.userData = { mat: plate, base: 0x6a3a22, arm: arm, lift: 0 }; g.scale.setScalar(1.05); return g;
+  }
+  function makeSpitter() {
+    var g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x4f6a2c });
+    mesh(new THREE.SphereGeometry(0.62, 10, 8), m, 0, 0.5, 0, g, [1.1, 0.85, 1]);
+    mesh(new THREE.SphereGeometry(0.3, 8, 6), lam(0x2a3a16), 0, 0.5, -0.6, g, [1.2, 0.8, 0.8]);
+    mesh(new THREE.SphereGeometry(0.14, 6, 5), lam(0xa8d060, 0x405020), 0, 0.5, -0.78, g);
+    for (var i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(0.09, 6, 5), glow, -0.25 + i * 0.25, 0.98, -0.3, g);
+    g.userData = { mat: m, base: 0x4f6a2c, lift: 0 }; return g;
+  }
+  var MAKE = { wraith: makeWraith, crawler: makeCrawler, guard: makeGuard, spitter: makeSpitter };
+  var STATS = {
+    wraith: function () { return { hp: 30 + 5 * K.Stats.lv, sp: 3.1 + 0.15 * K.Stats.lv, xp: 25, marks: [5, 12] }; },
+    crawler: function () { return { hp: 18, sp: 3.5, xp: 10, marks: [2, 5] }; },
+    guard: function () { return { hp: 75 + 8 * K.Stats.lv, sp: 2.3, xp: 60, marks: [18, 26] }; },
+    spitter: function () { return { hp: 26, sp: 2.4, xp: 20, marks: [6, 10] }; }
+  };
+
+  function add(type, x, z, extra) {
+    var g = MAKE[type](), st = STATS[type](); K.scene.add(g);
+    var e = { type: type, g: g, x: x, z: z, hp: st.hp, maxhp: st.hp, sp: st.sp, xp: st.xp, mk: st.marks, cd: 0, stun: 0, flash: 0, dead: false, fade: 1, ph: Math.random() * 6, wind: 0, def: !!(extra && extra.def), home: extra && extra.home };
+    g.position.set(x, K.height(x, z) + g.userData.lift, z); W.list.push(e); return e;
+  }
+  function remove(w) { K.scene.remove(w.g); }
+  function clampB(x, z) { return [K.clamp(x, K.bounds.x0 + 4, K.bounds.x1 - 4), K.clamp(z, K.bounds.z0 + 4, K.bounds.z1 - 4)]; }
+
+  // ---------- wraiths at night ----------
+  function trySpawnWraith() {
+    for (var i = 0; i < 12; i++) {
+      var P = K.player, a = Math.random() * 6.28, d = 34 + Math.random() * 22, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
+      if (x < K.bounds.x0 + 4 || x > K.bounds.x1 - 4 || z < K.bounds.z0 + 4 || z > K.bounds.z1 - 4) continue;
+      if (K.dist(x, z, PLAZA.x, PLAZA.z) < PLAZA.r + 6) continue;
+      var ok = true; K.households.forEach(function (h) { if (h.served && K.dist(x, z, h.x, h.z) < 16) ok = false; else if (K.dist(x, z, h.x, h.z) < 9) ok = false; }); if (!ok) continue;
+      add('wraith', x, z); return;
+    }
+  }
+
+  // ---------- player combat ----------
+  C.init = function () {
+    K.scene.add(K.camera);
+    var cam = K.camera, st = new THREE.Group(), sh = new THREE.Group(), fist = new THREE.Group();
+    var wood = lam(0x6a4a2a), rim = lam(0x3a9a90, 0x0a2a28);
+    mesh(new THREE.CylinderGeometry(0.028, 0.032, 1.55, 6), wood, 0, 0, 0, st); mesh(new THREE.SphereGeometry(0.06, 7, 6), rim, 0, 0.8, 0, st); mesh(new THREE.TorusGeometry(0.07, 0.015, 5, 10), lam(0xe8c27a), 0, 0.62, 0, st);
+    var disc = mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14), lam(0x7a4a2a), 0, 0, 0, sh); disc.rotation.x = Math.PI / 2;
+    var ring = mesh(new THREE.TorusGeometry(0.27, 0.025, 5, 16), rim, 0, 0, 0.02, sh); mesh(new THREE.SphereGeometry(0.06, 6, 5), lam(0xd0b070), 0, 0, 0.04, sh);
+    mesh(new THREE.SphereGeometry(0.09, 8, 6), lam(0xa8734a), 0, 0, 0, fist);
+    [st, sh, fist].forEach(function (o) { o.traverse(function (m) { m.frustumCulled = false; }); o.visible = false; cam.add(o); });
+    C.staff = st; C.shield = sh; C.fist = fist;
+    // controls
+    document.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (k === 'q' && !e.repeat) C.setBlock(true); });
+    document.addEventListener('keyup', function (e) { if (e.key.toLowerCase() === 'q') C.setBlock(false); });
+    window.addEventListener('mousedown', function (e) { if (e.button === 2 && document.pointerLockElement) C.setBlock(true); });
+    window.addEventListener('mouseup', function (e) { if (e.button === 2) C.setBlock(false); });
+    window.addEventListener('contextmenu', function (e) { if (K.started) e.preventDefault(); });
+    function btn(id, label, on, off) {
+      var b = document.createElement('div'); b.id = id; b.textContent = label; document.body.appendChild(b);
+      b.addEventListener('touchstart', function (e) { K.touchMode = true; on(); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      ['touchend', 'touchcancel'].forEach(function (n) { b.addEventListener(n, function (e) { if (off) off(); e.preventDefault(); }, { passive: false }); });
+      b.addEventListener('mousedown', function (e) { on(); e.stopPropagation(); }); if (off) { b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
+      return b;
+    }
+    btn('btnStrike', 'STRIKE', function () { W.strike(); });
+    btn('btnBlock', 'BLOCK', function () { C.setBlock(true); }, function () { C.setBlock(false); });
+  };
+  C.setBlock = function (on) {
+    S = K.S;
+    if (on) {
+      if (!K.started || K.paused || K.invOpen || S.busy || K.Dialog.active || K.QTE.active || K.Stats.down) return;
+      if (!S.shield) { if (!C.warned) { C.warned = true; K.HUD.toast('You have no shield yet. Zuri can make one.', 2600); } return; }
+      if (C.broken > 0) return;
+      if (!C.blocking) { C.blocking = true; C.blockT = 0; K.Log.event('block_start'); }
+    } else C.blocking = false;
+  };
+  // an enemy's hit arrives here. returns damage actually taken (0 when blocked perfectly)
+  C.incoming = function (e, dmg, label, fx, fz) {
+    var P = K.player, St = K.Stats, S2 = K.S;
+    if (C.blocking && S2.shield && St.ep > 0) {
+      var ex = (fx !== undefined ? fx : e.x) - P.x, ez = (fz !== undefined ? fz : e.z) - P.z, d = Math.hypot(ex, ez) || 1, fwdx = -Math.sin(P.yaw), fwdz = -Math.cos(P.yaw);
+      if ((ex * fwdx + ez * fwdz) / d > -0.2) {
+        if (C.blockT < 0.3) { K.HUD.toast('Perfect block!', 900); K.Log.event('perfect_block'); K.Stats.once('perfect_block', 20); if (e && e.type !== undefined) { e.stun = 1.6; e.wind = 0; } C.bump = 0.2; K.Audio.thud && K.Audio.thud(); return 0; }
+        St.ep = Math.max(0, St.ep - 6); C.bump = 0.12; K.Log.event('block_hit');
+        if (St.ep <= 0) { C.blocking = false; C.broken = 1.8; K.HUD.toast('Your guard breaks. Catch your breath.', 1800); }
+        return St.damage(Math.ceil(dmg * 0.25) + K.Stats.df(), label);
+      }
+    }
+    return St.damage(dmg, label);
+  };
 
   W.strike = function () {
-    S = K.S; if (!K.started || K.paused || K.invOpen || S.busy || K.Dialog.active || K.QTE.active || K.Stats.down || W.cd > 0) return;
+    S = K.S; if (!K.started || K.paused || K.invOpen || S.busy || K.Dialog.active || K.QTE.active || K.Stats.down || W.cd > 0 || C.blocking) return;
     var St = K.Stats; if (St.ep < 4) { K.HUD.toast('Too tired to swing. Rest a moment.', 1400); return; }
-    St.spend(4); W.cd = 0.45; K.Audio.thud && K.Audio.thud();
-    var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = S.staff ? 16 + 2 * St.lv + (S.staffBound ? 8 : 0) : 7 + St.lv;
-    W.swing = 0.25; var hit = false;
+    St.spend(4); W.cd = 0.45; C.strikeT = 0.3; K.Audio.thud && K.Audio.thud();
+    var P = K.player, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dmg = S.staff ? 16 + 2 * St.lv + (S.staffBound ? 8 : 0) : 7 + St.lv, hit = false;
     W.list.forEach(function (w) {
-      if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz);
-      if (d > 2.7 || (d > 0.8 && (dx * fx + dz * fz) / d < 0.15)) return;
-      hit = true; w.hp -= dmg; w.flash = 0.18; w.x += dx / Math.max(d, 0.1) * 1.4; w.z += dz / Math.max(d, 0.1) * 1.4;
+      if (w.dead) return; var dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz), reach = w.type === 'guard' ? 3.0 : 2.7;
+      if (d > reach || (d > 0.9 && (dx * fx + dz * fz) / d < 0.15)) return;
+      hit = true; w.hp -= dmg * (w.stun > 0 ? 2 : 1); w.flash = 0.18; if (w.type !== 'guard') { w.x += dx / Math.max(d, 0.1) * 1.4; w.z += dz / Math.max(d, 0.1) * 1.4; }
       if (w.hp <= 0) kill(w);
     });
     if (hit) K.Log.event('strike_hit');
   };
   function kill(w) {
     w.dead = true; w.fade = 1; W.kills++; S.kills = (S.kills || 0) + 1;
-    var m = 5 + Math.floor(Math.random() * 8); K.Economy.earn(m, 'dust wraith'); K.Stats.once('first_wraith', 30); K.Stats.award(25); K.Log.event('wraith_down');
+    var m = w.mk[0] + Math.floor(Math.random() * (w.mk[1] - w.mk[0] + 1)); K.Economy.earn(m, K.DATA.bestiary[w.type].name.toLowerCase()); K.Stats.award(w.xp); K.Log.event('enemy_down', w.type);
+    if (w.type === 'wraith') K.Stats.once('first_wraith', 30);
   }
+
+  // ---------- the Defence of the Filter ----------
+  function fp() { var p = K.refs.filterPos; return { x: p.x, z: p.z }; }
+  function ringSpawn(type, n) {
+    var f = fp();
+    for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, d = 32 + Math.random() * 16, c = clampB(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d); if (K.dist(c[0], c[1], PLAZA.x, PLAZA.z) < PLAZA.r + 3) { i--; continue; } add(type, c[0], c[1], { def: true }); }
+  }
+  W.defAlive = function () { var n = 0; W.list.forEach(function (e) { if (e.def && !e.dead) n++; }); return n; };
+  W.startDefence = function () {
+    var D = W.def; D.active = true; D.t = 0; D.wave = 0; D.spawned = false; K.Log.event('defence_start');
+    K.HUD.toast('A horn sounds from the channel. Something is coming for the filter!', 4800);
+    var f = fp(); add('guard', f.x + 3.5, f.z - 2.5, { def: true, home: { x: f.x + 3.5, z: f.z - 2.5 } }); add('guard', f.x - 3.5, f.z + 2.5, { def: true, home: { x: f.x - 3.5, z: f.z + 2.5 } });
+    ringSpawn('crawler', 3); D.wave = 1;
+  };
+  function endDefence(ok) {
+    var D = W.def; D.active = false;
+    W.list.forEach(function (e) { if (e.def && !e.dead) { e.dead = true; e.fade = 1; e.quiet = true; } });
+    if (ok) {
+      S.flags.defended = true; K.Stats.once('defended', 150); K.Economy.earn(100, 'the filter held'); K.HUD.toast('The filter held through the night. The valley is safe for now.', 5500); K.Log.event('defence_won');
+    } else {
+      S.filterBroken = true; S.filterHP = 0; K.HUD.toast('The filter has failed. The water runs black again. Repair it at the channel.', 6000); K.Log.event('defence_lost');
+    }
+  }
+  function updateDefence(dt) {
+    var D = W.def, night = K.Sky.night;
+    if (!D.active) {
+      if (S.flags.allServed && !S.flags.defended && !S.filterBroken && night > 0.5 && !K.S.busy && K.S.waterClean) W.startDefence();
+      return;
+    }
+    D.t += dt;
+    if (D.wave === 1 && D.t > 28) { D.wave = 2; ringSpawn('crawler', 4); ringSpawn('spitter', 1); K.HUD.toast('More of them are coming.', 2600); }
+    if (D.wave === 2 && D.t > 65) { D.wave = 3; ringSpawn('crawler', 5); ringSpawn('spitter', 2); K.HUD.toast('The last of them are coming. Hold the filter.', 3000); D.spawned = true; }
+    if (D.spawned && W.defAlive() === 0) endDefence(true);
+    else if (night < 0.12 && D.t > 20) endDefence(S.filterHP > 0);
+    if (S.filterHP <= 0 && D.active) endDefence(false);
+  }
+  W.repairFilter = function () {
+    K.QTE.start({ title: 'Repair the filter', type: 'seq', steps: 5, stepTime: 1.6, cost: 8, failCost: 6, hint: K.isTouch ? 'Tap the arrows shown' : 'Press the arrow keys shown',
+      onDone: function (ok) { if (!ok) { K.HUD.toast('The cloth tears again. Try once more.', 2200); return; } S.filterBroken = false; S.filterHP = 70; K.HUD.toast('The filter is patched. The water begins to clear.', 3600); K.Log.event('filter_repaired'); } });
+  };
+
+  // ---------- update ----------
+  function cardCheck(e, d) { if (d < 30 && !S.bestiary[e.type]) { S.bestiary[e.type] = true; if (K.Tips) K.Tips.card(e.type); } }
 
   W.update = function (dt) {
     S = K.S; var P = K.player, St = K.Stats, night = K.Sky.night;
     if (W.cd > 0) W.cd -= dt;
-    var cap = night > 0.55 ? Math.min(5, 2 + Math.floor(St.lv / 2)) : 0;
-    W.spawnT = (W.spawnT || 0) - dt;
-    if (cap && S.waterClean !== undefined && S.knowledge && W.list.filter(function (w) { return !w.dead; }).length < cap && W.spawnT <= 0) { W.spawnT = 3 + Math.random() * 3; trySpawn(); }
+    // wraiths at night
+    var cap = night > 0.55 ? Math.min(5, 2 + Math.floor(St.lv / 2)) : 0; W.spawnT = (W.spawnT || 0) - dt;
+    var nWr = W.list.filter(function (w) { return w.type === 'wraith' && !w.dead; }).length;
+    if (cap && S.knowledge && nWr < cap && W.spawnT <= 0) { W.spawnT = 3 + Math.random() * 3; trySpawnWraith(); }
+    if (S.waterClean) updateDefence(dt);
+    // filter health drives the water colour once the defence has begun or the filter broke
+    if (S.waterClean && (W.def.active || S.filterBroken || S.flags.defended || S.filterHP < 100)) {
+      var target = K.clamp(S.filterHP / 100, 0, 1); K.waterClarity = K.lerp(K.waterClarity === undefined ? 1 : K.waterClarity, target, Math.min(1, dt * 0.6));
+      if (S.filterHP < 100 && !W.def.active && !S.filterBroken) S.filterHP = Math.min(100, S.filterHP + dt * 1.0);
+    }
+    var f = S.waterClean && K.refs.filterPos ? fp() : null;
     var day = night < 0.15;
     for (var i = W.list.length - 1; i >= 0; i--) {
       var w = W.list[i];
-      if (day && !w.dead) { w.dead = true; w.fade = 1; w.quiet = true; }
-      if (w.dead) { w.fade -= dt * 1.6; w.g.scale.setScalar(Math.max(0.01, w.fade)); w.g.position.y += dt * 1.5; if (w.fade <= 0) { remove(w); W.list.splice(i, 1); } continue; }
-      var dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz), sp = 0;
-      var toPlaza = K.dist(w.x, w.z, PLAZA.x, PLAZA.z);
-      if (toPlaza < PLAZA.r) { var px = w.x - PLAZA.x, pz = w.z - PLAZA.z, pl = Math.hypot(px, pz) || 1; w.x += px / pl * 5 * dt; w.z += pz / pl * 5 * dt; sp = 0; }
-      else if (d < 32 && !St.down) sp = d > 1.5 ? 3.1 + 0.15 * St.lv : 0;
-      else if (d > 90) { w.dead = true; w.fade = 0.01; }
-      if (sp && toPlaza >= PLAZA.r) { var nx = w.x + dx / d * sp * dt, nz = w.z + dz / d * sp * dt; if (K.dist(nx, nz, PLAZA.x, PLAZA.z) >= PLAZA.r) { w.x = nx; w.z = nz; } }
-      w.cd -= dt;
-      if (d < 1.7 && w.cd <= 0 && !St.down && toPlaza >= PLAZA.r) { w.cd = 1.5; St.damage(10, 'a dust wraith'); K.Audio.thud && K.Audio.thud(); }
-      w.ph += dt * 3; if (w.flash > 0) w.flash -= dt;
-      w.g.position.set(w.x, K.height(w.x, w.z) + 1.0 + Math.sin(w.ph) * 0.18, w.z); w.g.rotation.y = Math.atan2(-dx, -dz) + Math.PI;
-      w.g.userData.body.material.color.setHex(w.flash > 0 ? 0xffffff : 0x4a3a7a);
+      if (day && !w.dead && w.type === 'wraith') { w.dead = true; w.fade = 1; w.quiet = true; }
+      if (w.dead) { w.fade -= dt * 1.6; w.g.scale.setScalar(Math.max(0.01, w.fade)); w.g.position.y += dt * 1.2; if (w.fade <= 0) { remove(w); W.list.splice(i, 1); } continue; }
+      var dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 0.01, mvx = 0, mvz = 0, sp = w.sp;
+      cardCheck(w, d); w.cd -= dt; w.ph += dt * 3; if (w.flash > 0) w.flash -= dt;
+      if (w.stun > 0) { w.stun -= dt; sp = 0; }
+      var U = w.g.userData;
+      if (w.type === 'wraith') {
+        var toP = K.dist(w.x, w.z, PLAZA.x, PLAZA.z);
+        if (toP < PLAZA.r) { var px = w.x - PLAZA.x, pz = w.z - PLAZA.z, pl = Math.hypot(px, pz) || 1; w.x += px / pl * 5 * dt; w.z += pz / pl * 5 * dt; sp = 0; }
+        else if (d < 32 && !St.down && sp) { if (d > 1.5) { mvx = dx / d; mvz = dz / d; } } else if (d > 90) { w.dead = true; w.fade = 0.01; }
+        if (mvx) { var nx = w.x + mvx * sp * dt, nz = w.z + mvz * sp * dt; if (K.dist(nx, nz, PLAZA.x, PLAZA.z) >= PLAZA.r) { w.x = nx; w.z = nz; } }
+        if (d < 1.7 && w.cd <= 0 && !St.down && toP >= PLAZA.r && !w.stun) { w.cd = 1.5; K.Combat.incoming(w, 10, 'a dust wraith'); }
+        w.g.position.set(w.x, K.height(w.x, w.z) + 1.0 + Math.sin(w.ph) * 0.18, w.z);
+      } else if (w.type === 'crawler') {
+        var tx = w.x, tz = w.z, atFilter = false;
+        if (f && W.def.active && d > 6) { tx = f.x; tz = f.z; } else { tx = P.x; tz = P.z; }
+        var tdx = tx - w.x, tdz = tz - w.z, td = Math.hypot(tdx, tdz) || 1;
+        if (f && W.def.active && K.dist(w.x, w.z, f.x, f.z) < 2.6) { atFilter = true; S.filterHP = Math.max(0, S.filterHP - 3 * dt); }
+        else if (d < 1.4 && w.cd <= 0 && !St.down && !w.stun) { w.cd = 1.2; K.Combat.incoming(w, 6, 'a silt crawler'); }
+        if (!atFilter && td > 1.2 && sp && (W.def.active || d < 14)) { w.x += tdx / td * sp * dt; w.z += tdz / td * sp * dt; }
+        w.g.position.set(w.x, K.height(w.x, w.z) + Math.abs(Math.sin(w.ph * 2)) * 0.06, w.z); w.g.rotation.y = Math.atan2(-tdx, -tdz);
+      } else if (w.type === 'guard') {
+        var h = w.home || { x: w.x, z: w.z }, engage = d < 15 && !St.down;
+        if (f && W.def.active && !w.dead) S.filterHP = Math.max(0, S.filterHP - 1.2 * dt);
+        if (engage) {
+          if (d > 2.3 && !w.wind && sp) { w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; }
+          if (d < 2.8 && w.wind === 0 && w.cd <= 0 && !w.stun) { w.wind = 0.85; }
+        } else { var hx = h.x - w.x, hz = h.z - w.z, hd = Math.hypot(hx, hz); if (hd > 0.6) { w.x += hx / hd * 1.6 * dt; w.z += hz / hd * 1.6 * dt; } }
+        if (w.wind > 0) { w.wind -= dt; U.arm.rotation.x = -2.5 * (1 - Math.max(w.wind, 0) / 0.85); w.g.userData.mat.emissive && w.g.userData.mat.emissive.setHex(0xff6a10);
+          if (w.wind <= 0) { w.wind = 0; w.cd = 2.4; U.arm.rotation.x = 0.9; if (K.dist(w.x, w.z, P.x, P.z) < 3.0 && !St.down) K.Combat.incoming(w, 16, 'a Rust Guard'); } }
+        else { U.arm.rotation.x = K.lerp(U.arm.rotation.x, 0, dt * 6); if (U.mat.emissive) U.mat.emissive.setHex(w.stun > 0 ? 0x2a4a88 : 0x000000); }
+        w.g.position.set(w.x, K.height(w.x, w.z), w.z); w.g.rotation.y = Math.atan2(-dx, -dz);
+      } else if (w.type === 'spitter') {
+        var want = d > 13 ? 1 : d < 8 ? -1 : 0;
+        if (sp && want) { w.x += dx / d * sp * want * dt; w.z += dz / d * sp * want * dt; var cc = clampB(w.x, w.z); w.x = cc[0]; w.z = cc[1]; }
+        if (d < 22 && w.cd <= 0 && !St.down && !w.stun) { w.cd = 2.8; spit(w); }
+        w.g.position.set(w.x, K.height(w.x, w.z) + Math.abs(Math.sin(w.ph)) * 0.08, w.z); w.g.rotation.y = Math.atan2(-dx, -dz);
+      }
+      if (w.type !== 'wraith') w.g.rotation.y += 0; 
+      var bc = U.mat; if (bc && bc.color) bc.color.setHex(w.flash > 0 ? 0xffffff : U.base);
     }
+    // mud balls
+    for (var s = W.shots.length - 1; s >= 0; s--) {
+      var b = W.shots[s]; b.t += dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.vy -= 2.5 * dt;
+      var ph = Math.hypot(b.m.position.x - P.x, b.m.position.z - P.z), py = Math.abs(b.m.position.y - (P.y + 1.2));
+      if (ph < 0.9 && py < 1.0 && !St.down) { K.Combat.incoming(null, 8, 'sludge', b.m.position.x - b.vx, b.m.position.z - b.vz); kill_shot(s); }
+      else if (b.t > 3 || b.m.position.y < K.height(b.m.position.x, b.m.position.z)) kill_shot(s);
+    }
+    // player's held items
+    C.update(dt);
   };
+  function spit(w) {
+    var P = K.player, m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), lam(0x6a7a30, 0x203010)), ox = w.x, oz = w.z, oy = K.height(w.x, w.z) + 1.0;
+    var tx = P.x, tz = P.z, ty = P.y + 1.2, dx = tx - ox, dz = tz - oz, dy = ty - oy, L = Math.hypot(dx, dz, dy), v = 10;
+    m.position.set(ox, oy, oz); K.scene.add(m); W.shots.push({ m: m, vx: dx / L * v, vy: dy / L * v + 1.2, vz: dz / L * v, t: 0 });
+  }
+  function kill_shot(i) { K.scene.remove(W.shots[i].m); W.shots.splice(i, 1); }
 
-  W.clear = function () { W.list.forEach(remove); W.list.length = 0; };
-
+  C.update = function (dt) {
+    S = K.S; var St = K.Stats;
+    if (C.blocking) { C.blockT += dt; St.ep = Math.max(0, St.ep - 2 * dt); St.sinceSpend = 0; if (St.ep <= 0) { C.blocking = false; C.broken = 1.8; } if (K.S.busy || K.Dialog.active || K.paused) C.blocking = false; } else C.blockT = 0;
+    if (C.broken > 0) C.broken -= dt; if (C.strikeT > 0) C.strikeT -= dt; if (C.bump > 0) C.bump -= dt;
+    C.speedMul = C.blocking ? 0.55 : 1;
+    if (!C.staff) return;
+    var has = S.staff, sw = C.strikeT > 0 ? Math.sin((1 - C.strikeT / 0.3) * Math.PI) : 0;
+    C.staff.visible = has; C.shield.visible = !!S.shield; C.fist.visible = !has && sw > 0.02;
+    C.staff.scale.setScalar(0.72); C.staff.position.set(0.46 - sw * 0.18, -0.46 + sw * 0.12, -0.8 - sw * 0.2); C.staff.rotation.set(-0.15 - sw * 1.25, 0, 0.3 - sw * 0.5);
+    C.fist.position.set(0.3 - sw * 0.15, -0.3, -0.35 - sw * 0.3);
+    var b = C.blocking ? 1 : 0, bump = Math.max(0, C.bump || 0) * 1.5;
+    C.shield.scale.setScalar(0.5 + b * 0.2); C.shield.position.set(-0.46 + b * 0.38, -0.36 + b * 0.2, -0.78 + b * 0.04 + bump * 0.3); C.shield.rotation.set(0.1, 0.3 - b * 0.3, 0);
+    if (!has) { C.staff.visible = false; }
+  };
+  W.clear = function () { W.list.forEach(remove); W.list.length = 0; W.shots.forEach(function (b) { K.scene.remove(b.m); }); W.shots.length = 0; W.def.active = false; };
   W.init = function () {
+    C.init();
     document.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'f' && !e.repeat) W.strike(); });
     window.addEventListener('mousedown', function (e) { if (e.button === 0 && document.pointerLockElement) W.strike(); });
-    var b = document.createElement('div'); b.id = 'btnStrike'; b.textContent = 'STRIKE'; document.body.appendChild(b);
-    b.addEventListener('touchstart', function (e) { K.touchMode = true; W.strike(); e.preventDefault(); e.stopPropagation(); }, { passive: false });
-    b.addEventListener('mousedown', function (e) { W.strike(); e.stopPropagation(); });
   };
 })(window.KESA);

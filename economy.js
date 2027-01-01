@@ -53,8 +53,10 @@
   Ec.servedCount = servedCount;
   Ec.GOAL = 6;
 
+  function canRest() { return S.flags.allServed && !S.flags.defended && !S.filterBroken && !K.Wraiths.def.active && K.Sky.night < 0.3 && S.cans <= 0 && S.boiled <= 0; }
   function hearthLabel() {
     if (!S.waterClean) return null;
+    if (canRest()) return { text: 'Rest by the fire until dusk', action: true, hold: 1.4 };
     if (!S.flags.boilTaught) return { text: 'A fire pit. (Ask Orion why clear water is not always safe.)', action: false };
     if (S.boiled > 0) return { text: 'The boiled water is ready. Carry it to the homes.', action: false };
     if (S.cans <= 0) return { text: 'Fire pit. Fill cans at the filter first.', action: false };
@@ -127,6 +129,7 @@
     var fp = K.refs.filterPos;
     K.regInteract({ id: 'cans', pos: new THREE.Vector3(fp.x, fp.y || K.height(fp.x, fp.z) + 1, fp.z), radius: 3.6,
       label: function () {
+        if (S.filterBroken) return null;
         if (!S.waterClean || !S.flags.boilTaught) return S.waterClean && S.cans === 0 ? { text: 'Clean water. (Ask Orion what else it needs.)', action: false } : null;
         if (S.cans > 0 || S.boiled > 0) return null;
         return { text: 'Fill the water cans (clear water, not yet safe)', action: true, hold: 1.2 };
@@ -181,8 +184,10 @@
   };
   K.buildEconomy = function () {
     S = K.S; P = K.player; woodPiles = [];
+    K.regInteract({ id: 'repair', pos: new THREE.Vector3(K.refs.filterPos.x, K.height(K.refs.filterPos.x, K.refs.filterPos.z) + 1, K.refs.filterPos.z), radius: 3.6,
+      label: function () { return S.filterBroken ? { text: 'Repair the filter', action: true } : null; }, onUse: function () { K.Wraiths.repairFilter(); } });
     buildStalls(); buildLore(); buildHearth(); buildWood(); buildHouseholdInteracts(); buildFillPoint();
-    K.regInteract({ id: 'hearth', pos: new THREE.Vector3(HEARTH.x, K.height(HEARTH.x, HEARTH.z) + 1, HEARTH.z), radius: 2.8, label: hearthLabel, onUse: function () { if (burnable()) boil(); } });
+    K.regInteract({ id: 'hearth', pos: new THREE.Vector3(HEARTH.x, K.height(HEARTH.x, HEARTH.z) + 1, HEARTH.z), radius: 2.8, label: hearthLabel, onUse: function () { if (canRest()) { K.Sky.t = 0.78; K.HUD.toast('You rest until the light goes.', 2600); K.Log.event('rested_to_dusk'); } else if (burnable()) boil(); } });
     K.Economy.restore();
   };
   // after a load: re-hide taken woodpiles, relight served homes
@@ -192,7 +197,8 @@
   };
   Ec.update = function (dt) {
     S = K.S;
-    if (S.flags.gotStaff && !S.staff) { S.staff = true; K.HUD.toast('Bokang gives you a walking staff. Press F, or tap STRIKE, to swing it.', 5000); K.Log.event('got_staff'); }
+    if (S.flags.gotShield && !S.shield) { S.shield = true; K.HUD.toast('Zuri gives you a shield. ' + (K.isTouch ? 'Hold BLOCK to raise it.' : 'Hold Q or right mouse to raise it.'), 5000); K.Log.event('got_shield'); }
+    if (S.flags.gotStaff && !S.staff) { S.staff = true; K.HUD.toast('Bokang gives you a walking staff. ' + (K.isTouch ? 'Tap STRIKE to swing it.' : 'Press F, or click, to swing it.'), 5000); K.Log.event('got_staff'); }
     if (S.waterClean && S.wood <= 0 && S.cans > 0 === false && S.boiled === 0 && !S.flags.allServed && woodPiles.every(function (p) { return p.taken; })) { woodPiles.forEach(function (p, i) { p.taken = false; p.g.visible = true; S.woodTaken[i] = false; }); }
   };
 })(window.KESA);

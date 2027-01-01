@@ -36,7 +36,13 @@
         if (S.cans > 0) { if (S.wood < 2) { var wp = K.Economy.nearestWood(); return { t: 'Gather firewood for the fire (2 pieces).', s: sub, target: wp, name: 'Firewood' }; } return { t: 'Light the fire in the plaza and boil the water.', s: sub, target: K.Economy.hearthPos(), name: 'Plaza fire' }; }
         return { t: 'Fill the water cans at the filter.', s: sub, target: R.filterPos, name: 'Filter' };
       }
-      return { t: 'The valley drinks safe water. Explore, read the old ruins, and be home before dark.', s: 'Marks: ' + S.marks + '  \u00B7  Night brings dust wraiths. Bokang has a staff for you at level 2.', target: null };
+      if (S.filterBroken) return { t: 'The filter has failed. Repair it at the channel.', s: 'The water runs black again.', target: R.filterPos, name: 'Filter' };
+      if (K.Wraiths.def.active) return { t: 'Defend the filter!', s: 'Enemies left: ' + K.Wraiths.defAlive() + '  \u00B7  Filter: ' + (Math.round(S.filterHP / 5) * 5) + '%', target: R.filterPos, name: 'Filter' };
+      if (!F.defended) {
+        var gear = (S.staff ? '' : 'Get a staff from Bokang. ') + (S.shield ? '' : 'Ask Zuri for a shield. ');
+        return { t: 'Saboteurs will attack the filter at night. Get ready, then rest at the fire until dusk.', s: gear, target: !S.staff ? K.npcs.bokang.group.position : !S.shield ? K.npcs.zuri.group.position : K.Economy.hearthPos(), name: !S.staff ? 'Bokang' : !S.shield ? 'Zuri' : 'Plaza fire' };
+      }
+      return { t: 'The filter held. The valley is safe for now.', s: 'Coming soon: the ruined city and the five villages.', target: null };
     }
     if (F.lookedStructure) return { t: 'You have seen it. Talk to Orion about the black water.', s: 'Wander as long as you like.', target: K.npcs.orion.group.position, name: 'Orion' };
     if (S.changeDone) return { t: 'Something has appeared in the north. Climb to the ring of stones on the ridge.', s: '', target: R.viewpoint, name: 'Ridge stones' };
@@ -72,7 +78,7 @@
     var S = K.S, c = G.current();
     var key = c.t + '|' + c.s;
     if (key !== G.last) {
-      G.last = key; el.objTitle.textContent = c.t; el.objSub.textContent = c.s; K.Log.event('objective', c.t);
+      G.last = key; el.objTitle.textContent = c.t.split(/(?<=[.!?])\s/)[0]; el.objSub.textContent = K.isTouch && c.s.length > 40 ? '' : c.s; K.Log.event('objective', c.t);
       var J = S.journal;
       if (!J.length || J[J.length - 1].text !== c.t) { if (J.length) J[J.length - 1].done = true; J.push({ text: c.t, done: false }); if (J.length > 40) J.shift(); }
     }

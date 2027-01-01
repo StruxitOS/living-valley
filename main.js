@@ -7,19 +7,23 @@
   K.muteAmbient = false; K.panelFlicker = false; K.facilityGhost = 0;
 
   var renderer, scene, camera, canvas, sunDir;
-  var inside = 0, time = 0, last = performance.now();
+  var inside = 0, time = 0, last = performance.now(), cullT = 0;
 
   function init() {
     canvas = K.qs('game');
+    // graphics quality: auto picks Light on weak phones (little memory or few cores)
+    var qs = null; try { qs = localStorage.getItem('kesa_quality'); } catch (e) { }
+    K.quality = K.params.get('q') || qs || 'auto';
+    K.light = K.quality === 'light' || (K.quality === 'auto' && K.isTouch && ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)));
     if (K.isTouch) document.body.classList.add('touch');
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !K.isTouch });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, K.isTouch ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, K.light ? 1 : K.isTouch ? 1.5 : 2));
     var useShadows = K.params.get('shadows') ? K.params.get('shadows') !== '0' : !K.isTouch;
     renderer.shadowMap.enabled = useShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = K.scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xe3c9a0, 90, 540);
+    scene.fog = new THREE.Fog(0xe3c9a0, K.light ? 60 : 90, K.light ? 330 : 540);
     camera = K.camera = new THREE.PerspectiveCamera(72, 1, 0.1, 3200);
 
     sunDir = K.sunDir;
@@ -43,7 +47,7 @@
     K.buildWarden();
     K.Guide.init();
     K.HUD.init();
-    K.Stats.init(); K.QTE.init(); K.Inventory.init(); K.Economy.init(); K.Wraiths.init();
+    K.Stats.init(); K.QTE.init(); K.Inventory.init(); K.Economy.init(); K.Wraiths.init(); K.Tips.init();
     K.buildInteractions();
     K.buildMissionWorld();
     K.buildEconomy();
@@ -66,6 +70,8 @@
     if (sv) { K.qs('contBtn').style.display = 'inline-block'; K.qs('contInfo').textContent = 'Saved game found: ' + K.Save.summary(sv); K.qs('startBtn').className = 'secondary'; K.qs('startBtn').textContent = 'New game'; }
     K.qs('contBtn').onclick = function () { startGame(true); };
     K.qs('unstickBtn').onclick = function () { K.togglePause(false); if (!K.unstick()) { K.player.x = 0; K.player.z = 10; K.player.y = K.height(0, 10); } };
+    var qb = K.qs('qualBtn'); if (qb) { qb.textContent = 'Graphics: ' + ({ auto: 'Auto (' + (K.light ? 'Light' : 'Full') + ')', full: 'Full', light: 'Light' }[K.quality] || 'Auto');
+      qb.onclick = function () { var nx = { auto: 'light', light: 'full', full: 'auto' }[K.quality] || 'auto'; try { localStorage.setItem('kesa_quality', nx); } catch (e) { } K.Save.save(true); location.search = '?'; }; }
     K.qs('saveBtn').onclick = function () { K.Save.save(false); };
     K.qs('exportBtn').onclick = function () {
       K.qs('notesText').value = K.Save.exportCode(); K.qs('pause').classList.remove('show'); K.qs('notesPanel').classList.add('show');
@@ -156,6 +162,10 @@
     K.Env.update(dt, now);
     K.Economy.update(dt);
     K.Wraiths.update(dt);
+    K.Tips.update(dt);
+    cullT -= dt; if (cullT <= 0) { cullT = 0.3; var cd = K.light ? 42 : 95, px = K.player.x, pz = K.player.z;
+      Object.keys(K.npcs).forEach(function (id) { var g = K.npcs[id].group; g.visible = K.dist(g.position.x, g.position.z, px, pz) < cd; });
+      (K.villagers || []).forEach(function (v) { if (v.group) v.group.visible = K.dist(v.x, v.z, px, pz) < cd; }); }
     K.QTE.update(dt);
     K.Sky.update(dt, camera);
     K.updateTimeOfDay(dt, now);
