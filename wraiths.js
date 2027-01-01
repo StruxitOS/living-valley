@@ -11,44 +11,90 @@
   function mesh(geo, mat, x, y, z, g, sc) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (sc) m.scale.set(sc[0], sc[1], sc[2]); g.add(m); return m; }
 
   // ---------- creature models ----------
+  // Organic creatures. Shapes are noise-warped spheres and tapered limbs, so nothing reads as a machine.
+  function warp(geo, amp, seed) {
+    var p = geo.attributes.position, v = new THREE.Vector3();
+    for (var i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); var n = Math.sin(v.x * 7.3 + seed) * Math.cos(v.y * 6.1 + seed * 1.7) + Math.sin(v.z * 8.9 + seed * 0.6); var k = 1 + amp * n * 0.5;
+      p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+    }
+    geo.computeVertexNormals(); return geo;
+  }
+  function blob(r, seg, amp, seed) { return warp(new THREE.SphereGeometry(r, seg || 10, Math.max(6, (seg || 10) - 3)), amp == null ? 0.35 : amp, seed || 1); }
+  function tube(r0, r1, len, seg) { return new THREE.CylinderGeometry(r1, r0, len, seg || 6); }
+  function claws(parent, n, x, y, z, len, mat, spread) { for (var i = 0; i < n; i++) { var c = mesh(new THREE.ConeGeometry(0.035, len, 4), mat, x + (i - (n - 1) / 2) * (spread || 0.06), y, z, parent); c.rotation.x = Math.PI; } }
+  var eyeGlow = new THREE.MeshBasicMaterial({ color: 0xffb040 }), bone = lam(0xd8cdb0), ember = new THREE.MeshBasicMaterial({ color: 0xff5a20 });
+
+  // Dust wraith: a tall starved figure of ash and torn cloth. It drifts above the ground.
   function makeWraith() {
-    var g = new THREE.Group(), pts = [];
-    for (var i = 0; i <= 8; i++) pts.push(new THREE.Vector2(0.15 + Math.sin(i / 8 * 3.1) * 0.62, i * 0.2));
-    var bm = new THREE.MeshLambertMaterial({ color: 0x4a3a7a, emissive: 0x2a1a55, transparent: true, opacity: 0.9 });
-    var body = mesh(new THREE.LatheGeometry(pts, 12), bm, 0, -0.4, 0, g); mesh(new THREE.SphereGeometry(0.45, 10, 8), bm, 0, 1.35, 0, g, [1, 1.1, 1]);
-    [-1, 1].forEach(function (s) { mesh(new THREE.SphereGeometry(0.09, 6, 5), glow, s * 0.17, 1.42, -0.38, g); var a = mesh(new THREE.ConeGeometry(0.1, 0.9, 6), bm, s * 0.6, 0.6, -0.2, g); a.rotation.set(-1.2, 0, -s * 0.6); });
-    g.userData = { body: body, mat: bm, base: 0x4a3a7a, lift: 1.0 }; return g;
+    var g = new THREE.Group(), bm = new THREE.MeshLambertMaterial({ color: 0x57514f, emissive: 0x1a1412, transparent: true, opacity: 0.93 }), cloth = new THREE.MeshLambertMaterial({ color: 0x2c2624, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    var torso = mesh(blob(0.42, 10, 0.3, 2), bm, 0, 1.25, 0, g, [0.75, 1.35, 0.55]);
+    var skull = mesh(blob(0.24, 10, 0.18, 5), bm, 0, 2.0, -0.05, g, [0.9, 1.3, 1.0]);
+    mesh(new THREE.ConeGeometry(0.12, 0.3, 5), bm, 0, 1.78, -0.2, g).rotation.x = -Math.PI / 2;   // long jaw
+    [-1, 1].forEach(function (s) {
+      mesh(new THREE.SphereGeometry(0.06, 6, 5), eyeGlow, s * 0.1, 2.03, -0.22, g);
+      var arm = new THREE.Group(); arm.position.set(s * 0.32, 1.7, 0); g.add(arm); arm.rotation.z = s * 0.25; arm.rotation.x = -0.5;
+      mesh(tube(0.07, 0.045, 0.9, 6), bm, 0, -0.45, 0, arm); mesh(tube(0.045, 0.035, 0.8, 5), bm, 0, -1.2, 0.05, arm).rotation.x = -0.35; claws(arm, 4, 0, -1.65, 0.12, 0.3, bone, 0.05);
+      mesh(new THREE.ConeGeometry(0.14, 0.55, 5), bm, s * 0.14, 2.25, 0.02, g).rotation.z = -s * 0.35;   // horns
+    });
+    // a ragged cloak that trails behind instead of legs
+    for (var i = 0; i < 5; i++) { var a = i / 5 * 6.28, r = mesh(new THREE.ConeGeometry(0.16, 1.5 + (i % 2) * 0.5, 4), cloth, Math.cos(a) * 0.26, 0.55, Math.sin(a) * 0.2, g); r.rotation.x = Math.PI + Math.sin(a) * 0.15; r.rotation.z = Math.cos(a) * 0.15; }
+    g.userData = { body: torso, mat: bm, base: 0x57514f, lift: 1.0 }; return g;
   }
+  // Silt crawler: a six-legged mud beetle with a barbed tail.
   function makeCrawler() {
-    var g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x4a4024 });
-    mesh(new THREE.SphereGeometry(0.5, 10, 8), m, 0, 0.32, 0, g, [0.9, 0.55, 1.4]);
-    mesh(new THREE.SphereGeometry(0.22, 8, 6), lam(0x3a3018), 0, 0.3, -0.62, g);
-    mesh(new THREE.SphereGeometry(0.1, 6, 5), glow, 0, 0.26, -0.82, g);
-    [-1, 1].forEach(function (s) { mesh(new THREE.SphereGeometry(0.06, 6, 5), glow, s * 0.12, 0.42, -0.7, g); for (var i = 0; i < 3; i++) { var l = mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.55, 5), m, s * 0.5, 0.18, -0.35 + i * 0.4, g); l.rotation.z = s * 1.0; } });
-    g.userData = { mat: m, base: 0x4a4024, lift: 0 }; return g;
+    var g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x5d4a2c }), shell = lam(0x3a2e1c), legs = [];
+    mesh(blob(0.42, 10, 0.25, 3), m, 0, 0.42, 0.15, g, [0.95, 0.6, 1.25]);
+    mesh(blob(0.34, 9, 0.3, 6), shell, 0, 0.5, -0.45, g, [0.9, 0.7, 1.0]);
+    mesh(blob(0.28, 9, 0.3, 9), shell, 0, 0.44, 0.75, g, [0.9, 0.7, 1.1]);
+    mesh(blob(0.22, 8, 0.2, 4), lam(0x2e2416), 0, 0.42, -0.82, g);
+    [-1, 1].forEach(function (s) {
+      mesh(new THREE.SphereGeometry(0.06, 6, 5), eyeGlow, s * 0.1, 0.5, -0.95, g);
+      var mand = mesh(new THREE.ConeGeometry(0.05, 0.38, 5), bone, s * 0.1, 0.32, -1.02, g); mand.rotation.set(-1.3, 0, s * 0.35);
+      for (var i = 0; i < 3; i++) {
+        var pv = new THREE.Group(); pv.position.set(s * 0.32, 0.5, -0.4 + i * 0.4); g.add(pv);
+        mesh(tube(0.05, 0.035, 0.55, 5), m, s * 0.24, -0.02, 0, pv).rotation.z = s * 1.0;
+        var lo = mesh(tube(0.035, 0.02, 0.6, 5), shell, s * 0.56, -0.3, 0, pv); lo.rotation.z = -s * 0.25;
+        legs.push({ g: pv, ph: i * 2.1 + (s > 0 ? 3.1 : 0), amp: 0.3 });
+      }
+    });
+    var tail = new THREE.Group(); tail.position.set(0, 0.5, 1.0); g.add(tail); tail.rotation.x = -0.9;
+    mesh(tube(0.1, 0.05, 0.8, 6), m, 0, 0.3, 0, tail); mesh(new THREE.ConeGeometry(0.07, 0.3, 5), bone, 0, 0.8, 0, tail);
+    g.userData = { mat: m, base: 0x5d4a2c, lift: 0, legs: legs }; return g;
   }
+  // Ironback brute: a hunched beast with rusted plates grown into its back. Big arms, small head, tusks.
   function makeGuard() {
-    var g = new THREE.Group(), plate = new THREE.MeshLambertMaterial({ color: 0x6a3a22 }), dark = lam(0x2e2a28), steel = lam(0x7a7e80);
-    mesh(new THREE.BoxGeometry(0.95, 1.2, 0.55), plate, 0, 1.5, 0, g);
-    mesh(new THREE.BoxGeometry(1.2, 0.3, 0.7), steel, 0, 2.05, 0, g);
-    mesh(new THREE.SphereGeometry(0.3, 10, 8), steel, 0, 2.45, 0, g, [1, 1.1, 1]);
-    mesh(new THREE.BoxGeometry(0.34, 0.07, 0.05), glow, 0, 2.47, -0.28, g);
-    [-1, 1].forEach(function (s) { mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.0, 7), dark, s * 0.28, 0.5, 0, g); });
-    var arm = new THREE.Group(); arm.position.set(0.7, 2.0, 0); g.add(arm);
-    mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.0, 7), dark, 0, -0.5, 0, arm);
-    var club = mesh(new THREE.CylinderGeometry(0.09, 0.2, 1.3, 7), lam(0x4a3220), 0, -1.2, 0, arm);
-    var sh = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 10), plate, -0.85, 1.6, -0.1, g); sh.rotation.x = Math.PI / 2;
-    mesh(new THREE.TorusGeometry(0.5, 0.05, 5, 12), lam(0x3a9a90, 0x0a2a28), -0.85, 1.6, -0.15, g);
-    g.userData = { mat: plate, base: 0x6a3a22, arm: arm, lift: 0 }; g.scale.setScalar(1.05); return g;
+    var g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: 0x6b4a3a }), rust = lam(0x7a4a2a), dark = lam(0x2e2422), legs = [];
+    var torso = mesh(blob(0.7, 12, 0.22, 7), skin, 0, 1.55, 0.05, g, [1.2, 1.05, 0.95]); torso.rotation.x = 0.25;
+    mesh(blob(0.36, 10, 0.25, 11), skin, 0, 2.2, -0.45, g, [1.0, 0.9, 1.0]);
+    [-1, 1].forEach(function (s) {
+      mesh(new THREE.SphereGeometry(0.07, 6, 5), ember, s * 0.14, 2.26, -0.78, g);
+      var tusk = mesh(new THREE.ConeGeometry(0.06, 0.4, 5), bone, s * 0.16, 2.0, -0.72, g); tusk.rotation.set(-0.6, 0, s * 0.3);
+      var leg = new THREE.Group(); leg.position.set(s * 0.32, 1.0, 0.05); g.add(leg); mesh(tube(0.2, 0.14, 1.0, 7), dark, 0, -0.5, 0, leg); mesh(blob(0.22, 7, 0.2, 2), dark, 0, -1.0, -0.08, leg, [1.0, 0.5, 1.4]); legs.push({ g: leg, ph: s > 0 ? 0 : 3.14, amp: 0.4 });
+    });
+    for (var i = 0; i < 5; i++) { var pl = mesh(new THREE.ConeGeometry(0.18, 0.6, 4), rust, (i - 2) * 0.28, 2.1 - Math.abs(i - 2) * 0.12, 0.5, g); pl.rotation.x = 0.5; }
+    mesh(new THREE.BoxGeometry(1.0, 0.45, 0.2), rust, 0, 1.75, 0.62, g).rotation.x = 0.25;   // a slab of old plate in its back
+    var arm = new THREE.Group(); arm.position.set(0.85, 2.0, -0.05); g.add(arm);
+    mesh(tube(0.22, 0.16, 1.1, 7), skin, 0, -0.55, 0, arm); mesh(blob(0.24, 8, 0.2, 13), skin, 0, -1.2, 0, arm);
+    mesh(tube(0.07, 0.2, 1.4, 6), lam(0x3a2a20), 0, -1.55, -0.1, arm);                        // a wrapped club
+    var off = mesh(tube(0.2, 0.14, 1.0, 7), skin, -0.85, 1.4, -0.05, g); off.rotation.z = 0.15; mesh(blob(0.24, 8, 0.2, 17), skin, -0.9, 0.85, -0.05, g);
+    g.userData = { mat: skin, base: 0x6b4a3a, arm: arm, lift: 0, legs: legs }; g.scale.setScalar(1.05); return g;
   }
+  // Bile toad: a warty toad with a swollen green throat.
   function makeSpitter() {
-    var g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x4f6a2c });
-    mesh(new THREE.SphereGeometry(0.62, 10, 8), m, 0, 0.5, 0, g, [1.1, 0.85, 1]);
-    mesh(new THREE.SphereGeometry(0.3, 8, 6), lam(0x2a3a16), 0, 0.5, -0.6, g, [1.2, 0.8, 0.8]);
-    mesh(new THREE.SphereGeometry(0.14, 6, 5), lam(0xa8d060, 0x405020), 0, 0.5, -0.78, g);
-    for (var i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(0.09, 6, 5), glow, -0.25 + i * 0.25, 0.98, -0.3, g);
-    g.userData = { mat: m, base: 0x4f6a2c, lift: 0 }; return g;
+    var g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x5a6b34 }), belly = lam(0x9a9a55), sac = new THREE.MeshLambertMaterial({ color: 0x9acb4a, emissive: 0x2a4010 }), legs = [];
+    mesh(blob(0.6, 11, 0.3, 4), m, 0, 0.55, 0.1, g, [1.15, 0.8, 1.05]);
+    mesh(blob(0.4, 9, 0.2, 8), m, 0, 0.62, -0.5, g, [1.15, 0.75, 0.9]);
+    mesh(blob(0.3, 8, 0.15, 2), sac, 0, 0.36, -0.7, g, [1.0, 0.8, 0.8]);
+    mesh(new THREE.BoxGeometry(0.62, 0.05, 0.04), dark2(), 0, 0.5, -0.86, g);
+    for (var w = 0; w < 7; w++) mesh(new THREE.SphereGeometry(0.07, 5, 4), lam(0x3f4c22), Math.sin(w * 2.1) * 0.5, 0.92 - Math.abs(Math.sin(w)) * 0.1, 0.2 + Math.cos(w * 1.7) * 0.3, g);
+    [-1, 1].forEach(function (s) {
+      mesh(new THREE.SphereGeometry(0.14, 8, 6), lam(0xd0d060), s * 0.24, 0.96, -0.55, g); mesh(new THREE.SphereGeometry(0.06, 6, 5), eyeGlow, s * 0.24, 0.98, -0.66, g);
+      var hl = new THREE.Group(); hl.position.set(s * 0.55, 0.45, 0.3); g.add(hl); mesh(blob(0.3, 7, 0.2, 5), m, 0, 0.0, 0.1, hl, [0.6, 0.9, 1.3]); mesh(tube(0.1, 0.06, 0.6, 5), belly, s * 0.12, -0.2, -0.35, hl).rotation.x = 1.1; legs.push({ g: hl, ph: s > 0 ? 0 : 3.14, amp: 0.18 });
+    });
+    g.userData = { mat: m, base: 0x5a6b34, lift: 0, legs: legs }; return g;
   }
+  function dark2() { return lam(0x1e2410); }
   var MAKE = { wraith: makeWraith, crawler: makeCrawler, guard: makeGuard, spitter: makeSpitter };
   var STATS = {
     wraith: function () { return { hp: 30 + 5 * K.Stats.lv, sp: 3.1 + 0.15 * K.Stats.lv, xp: 25, marks: [5, 12] }; },
@@ -62,6 +108,7 @@
     var e = { type: type, g: g, x: x, z: z, hp: st.hp, maxhp: st.hp, sp: st.sp, xp: st.xp, mk: st.marks, cd: 0, stun: 0, flash: 0, dead: false, fade: 1, ph: Math.random() * 6, wind: 0, def: !!(extra && extra.def), home: extra && extra.home };
     g.position.set(x, K.height(x, z) + g.userData.lift, z); W.list.push(e); return e;
   }
+  W.spawn = function (type, x, z, extra) { return add(type, x, z, extra); };
   function remove(w) { K.scene.remove(w.g); }
   function clampB(x, z) { return [K.clamp(x, K.bounds.x0 + 4, K.bounds.x1 - 4), K.clamp(z, K.bounds.z0 + 4, K.bounds.z1 - 4)]; }
 
@@ -245,6 +292,7 @@
         w.g.position.set(w.x, K.height(w.x, w.z) + Math.abs(Math.sin(w.ph)) * 0.08, w.z); w.g.rotation.y = Math.atan2(-dx, -dz);
       }
       if (w.type !== 'wraith') w.g.rotation.y += 0; 
+      if (U.legs) U.legs.forEach(function (l) { l.g.rotation.x = Math.sin(w.ph * 2.2 + l.ph) * l.amp; });
       var bc = U.mat; if (bc && bc.color) bc.color.setHex(w.flash > 0 ? 0xffffff : U.base);
     }
     // mud balls
