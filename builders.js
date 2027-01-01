@@ -131,19 +131,20 @@
     this.list.forEach(function (it) { var a = groups.get(it.m); if (!a) { a = []; groups.set(it.m, a); } a.push(it); });
     var out = [];
     groups.forEach(function (items, material) {
-      var pos = [], nor = [], uv = [], nm = new THREE.Matrix3();
+      var pos = [], nor = [], uv = [], col = [], hasCol = false, nm = new THREE.Matrix3();
       items.forEach(function (it) {
         var g = it.g.index ? it.g.toNonIndexed() : it.g;
-        var p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, v = new THREE.Vector3();
+        var p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, cl = g.attributes.color, v = new THREE.Vector3(); if (cl) hasCol = true;
         nm.getNormalMatrix(it.mx);
         for (var i = 0; i < p.count; i++) {
           v.fromBufferAttribute(p, i).applyMatrix4(it.mx); pos.push(v.x, v.y, v.z);
           if (n) { v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); } else nor.push(0, 1, 0);
           if (u) uv.push(u.getX(i), u.getY(i)); else uv.push(0, 0);
+          if (cl) col.push(cl.getX(i), cl.getY(i), cl.getZ(i)); else col.push(1, 1, 1);
         }
       });
       var bg = new THREE.BufferGeometry();
-      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (hasCol) bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       var me = new THREE.Mesh(bg, material); me.castShadow = true; me.receiveShadow = true; K.scene.add(me); out.push(me);
     });
     this.list = [];

@@ -159,11 +159,11 @@
       var len = Math.hypot(f, s);
       if (len > 1) { f /= len; s /= len; }
       len0 = len;
-      var run = (In.keys['shift'] || len > 0.92 && K.touchMode) && len > 0.05 && K.Stats.canRun();
-      var speed = (run ? 5.4 : 3.3);
+      var run = (In.keys['shift'] || len > 0.72 && K.touchMode) && len > 0.05 && K.Stats.canRun();
+      var speed = (run ? 7.4 : 4.6);
       if (K.Stats.tired) speed *= 0.82;
       if (K.Combat) speed *= K.Combat.speedMul;
-      if (run) { K.Stats.spend(0); K.Stats.ep = Math.max(0, K.Stats.ep - 7 * dt); K.Stats.running = true; K.Stats.sinceSpend = 0; }
+      if (run) { K.Stats.spend(0); K.Stats.ep = Math.max(0, K.Stats.ep - 3.5 * dt); K.Stats.running = true; K.Stats.sinceSpend = 0; }
       if (len > 0.05) {
         var fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
         var dx = (fx * f + rx * s) * speed * dt, dz = (fz * f + rz * s) * speed * dt;
@@ -174,7 +174,7 @@
         if (cx !== P.x || cz2 !== P.z) { P.x = cx; P.z = cz2; if (performance.now() - (P.edgeToast || 0) > 4000) { P.edgeToast = performance.now(); K.HUD.toast('The land beyond is unmapped. Kesa lies behind you.', 3200); } }
         moving = true;
         P.stepDist += Math.hypot(dx, dz);
-        if (P.stepDist > (run ? 2.4 : 1.7)) { P.stepDist = 0; K.Audio.footstep(P.inChannel); }
+        if (P.stepDist > (run ? 3.2 : 2.2)) { P.stepDist = 0; K.Audio.footstep(P.inChannel); }
       }
     }
     // jumping

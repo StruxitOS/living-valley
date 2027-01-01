@@ -139,6 +139,7 @@
     // fog follows the horizon
     if (K.scene && K.scene.fog) {
       K.scene.fog.color.setRGB(hor[0], hor[1], hor[2]);
+      if (K.Nature) K.Nature.updateSky(K.scene.fog, dt);
       var near = K.lerp(60, 14, Math.max(Sk.dust, Sk.rain * 0.5)) * (1 - grey * 0.25);
       var far = K.lerp(420, 150, Math.max(Sk.dust, Sk.rain * 0.6)) * (1 - grey * 0.3);
       K.scene.fog.near = near; K.scene.fog.far = far;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>The Living Valley - A Kesa Prototype</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -66,30 +66,53 @@
 <div id="btnBag">&#127890;</div>
 <div id="btnMenu">&#9776;</div>
 
-<!-- start screen -->
+<!-- start screen: cinematic title, then name sign-in -->
 <div id="start" class="screen show">
-  <div class="card">
-    <div class="kicker">A KESA PROTOTYPE &middot; GREYBOX BUILD</div>
-    <h1>The Living Valley</h1>
+  <div id="titleVig"></div>
+  <div id="stepTitle" class="step show">
+    <div class="kicker">THE TWELVE &middot; A KESA'S HOLLOW CHRONICLE</div>
+    <h1 class="gameTitle">THE LIVING<br>VALLEY</h1>
     <p class="lead">You are Kensa. You have come back along the dry river bed to Kesa's Hollow. The old water system at the west end has been dead for forty years.</p>
-    <p class="small">Everything here is a placeholder shape. This build tests the loop: find a broken system, understand it, repair it, watch the world respond. People are marked with their working names.</p>
-    <fieldset id="rvBox">
-      <legend>Tester setup: the unexplained event</legend>
-      <label><input type="radio" name="rv" value="audio" checked> Version A: sound only</label>
-      <label><input type="radio" name="rv" value="visual"> Version B: picture only</label>
-      <label><input type="radio" name="rv" value="both"> Both together</label>
-    </fieldset>
-    <label class="guideopt"><input type="checkbox" id="guideChk" checked> Show the objective line and direction hint (switch off for a blind playtest)</label>
-    <div id="contInfo"></div>
-    <button id="contBtn" style="display:none">Continue</button>
-    <button id="startBtn">Start</button>
+    <button id="tapBtn" class="bigBtn">TAP TO BEGIN</button>
+    <div class="titleFoot">Prototype build &middot; best with sound on</div>
+  </div>
+  <div id="stepName" class="step">
+    <div class="kicker">WHO ARE YOU?</div>
+    <h2 class="nameHead">Choose your name</h2>
+    <div id="nameChips"></div>
+    <input id="nameInput" type="text" maxlength="16" placeholder="Type a name" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <div id="nameMsg" class="small"></div>
+    <button id="nameGo" class="bigBtn">PLAY</button>
+    <div class="soon">
+      <div><b>PIN or phone sign-in</b> &middot; Coming soon</div>
+      <div><b>Same name on another phone</b> &middot; Coming soon. For now progress stays on this phone. To move it: Menu, then Export save code.</div>
+    </div>
+    <button id="skipBtn" class="linkBtn">Skip intro</button>
+  </div>
+  <div id="stepGo" class="step">
+    <div class="kicker">WELCOME</div>
+    <h2 class="nameHead" id="welcomeName"></h2>
+    <div id="contInfo" class="small"></div>
+    <button id="contBtn" style="display:none" class="bigBtn">Continue</button>
+    <button id="startBtn" class="bigBtn">Start</button>
+    <button id="backName" class="linkBtn">Not you? Change name</button>
+    <details id="testerBox">
+      <summary>Tester options</summary>
+      <fieldset id="rvBox">
+        <legend>Tester setup: the unexplained event</legend>
+        <label><input type="radio" name="rv" value="audio" checked> Version A: sound only</label>
+        <label><input type="radio" name="rv" value="visual"> Version B: picture only</label>
+        <label><input type="radio" name="rv" value="both"> Both together</label>
+      </fieldset>
+      <label class="guideopt"><input type="checkbox" id="guideChk" checked> Show the objective line and direction hint (switch off for a blind playtest)</label>
+    </details>
     <div class="controls desktop">
       <b>Move</b> W A S D &nbsp; <b>Look</b> mouse (click to capture) &nbsp; <b>Run</b> Shift<br>
       <b>Jump</b> Space &nbsp; <b>Interact / continue</b> E<br>
       <b>Bag (when nothing is nearby)</b> E or I &nbsp; <b>Menu</b> Esc
     </div>
     <div class="controls touchonly">
-      <b>Move</b> left thumb &nbsp; <b>Look</b> right thumb &nbsp; <b>Interact</b> E button &nbsp; <b>Jump</b> arrow button &nbsp; <b>Bag</b> bag button
+      <b>Move</b> left thumb (push all the way to run) &nbsp; <b>Look</b> right thumb &nbsp; <b>Interact</b> E button &nbsp; <b>Jump</b> arrow button &nbsp; <b>Bag</b> bag button
     </div>
   </div>
 </div>
@@ -120,37 +143,38 @@
   </div>
 </div>
 
-<script src="three.min.js?v=8"></script>
-<script src="GLTFLoader.js?v=8"></script>
-<script src="util.js?v=8"></script>
-<script src="characters.js?v=8"></script>
-<script src="dialogue.js?v=8"></script>
-<script src="topics.js?v=8"></script>
-<script src="lore.js?v=8"></script>
-<script src="bestiary.js?v=8"></script>
-<script src="state.js?v=8"></script>
-<script src="sky.js?v=8"></script>
-<script src="stats.js?v=8"></script>
-<script src="qte.js?v=8"></script>
-<script src="inventory.js?v=8"></script>
-<script src="save.js?v=8"></script>
-<script src="terrain.js?v=8"></script>
-<script src="builders.js?v=8"></script>
-<script src="world.js?v=8"></script>
-<script src="region.js?v=8"></script>
-<script src="audio.js?v=8"></script>
-<script src="hud.js?v=8"></script>
-<script src="dialog.js?v=8"></script>
-<script src="player.js?v=8"></script>
-<script src="heroes.js?v=8"></script>
-<script src="npcs.js?v=8"></script>
-<script src="return.js?v=8"></script>
-<script src="gameplay.js?v=8"></script>
-<script src="economy.js?v=8"></script>
-<script src="wraiths.js?v=8"></script>
-<script src="tips.js?v=8"></script>
-<script src="guide.js?v=8"></script>
-<script src="sentinel.js?v=8"></script>
-<script src="main.js?v=8"></script>
+<script src="three.min.js?v=9"></script>
+<script src="GLTFLoader.js?v=9"></script>
+<script src="util.js?v=9"></script>
+<script src="characters.js?v=9"></script>
+<script src="dialogue.js?v=9"></script>
+<script src="topics.js?v=9"></script>
+<script src="lore.js?v=9"></script>
+<script src="bestiary.js?v=9"></script>
+<script src="state.js?v=9"></script>
+<script src="sky.js?v=9"></script>
+<script src="stats.js?v=9"></script>
+<script src="qte.js?v=9"></script>
+<script src="inventory.js?v=9"></script>
+<script src="save.js?v=9"></script>
+<script src="nature.js?v=9"></script>
+<script src="terrain.js?v=9"></script>
+<script src="builders.js?v=9"></script>
+<script src="world.js?v=9"></script>
+<script src="region.js?v=9"></script>
+<script src="audio.js?v=9"></script>
+<script src="hud.js?v=9"></script>
+<script src="dialog.js?v=9"></script>
+<script src="player.js?v=9"></script>
+<script src="heroes.js?v=9"></script>
+<script src="npcs.js?v=9"></script>
+<script src="return.js?v=9"></script>
+<script src="gameplay.js?v=9"></script>
+<script src="economy.js?v=9"></script>
+<script src="wraiths.js?v=9"></script>
+<script src="tips.js?v=9"></script>
+<script src="guide.js?v=9"></script>
+<script src="sentinel.js?v=9"></script>
+<script src="main.js?v=9"></script>
 </body>
 </html>

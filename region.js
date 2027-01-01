@@ -36,34 +36,38 @@
     var M = K.bmat(), flat = K.flat, E = new K.Builder(0, 0, 0, 0), scene = K.scene;
 
     // ---- materials ----
-    var bark = new THREE.MeshLambertMaterial({ map: tex(64, 128, function (c, w, h) { c.fillStyle = '#7c6a58'; c.fillRect(0, 0, w, h); for (var i = 0; i < 40; i++) { c.fillStyle = 'rgba(' + (40 + Math.random() * 40 | 0) + ',30,20,0.35)'; c.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h); } }, 2, 1) });
+    var NA = K.Nature, bark = NA.barkMaterial(), LB = new NA.LeafBatch(), LBd = new NA.LeafBatch(), lightN = K.light ? 0.5 : 1;
     var barkD = flat(0x4a3a2c), leafA = flat(0x5a7a30), leafB = flat(0x6e8e3a), leafC = flat(0x48602a), leafDry = flat(0x8a8a44);
-    var granite = new THREE.MeshLambertMaterial({ map: tex(128, 128, function (c, w, h) { c.fillStyle = '#a89a90'; c.fillRect(0, 0, w, h); for (var i = 0; i < 500; i++) { c.fillStyle = 'rgba(' + (60 + Math.random() * 120 | 0) + ',' + (50 + Math.random() * 80 | 0) + ',50,0.18)'; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 2 + Math.random() * 3); } for (var k = 0; k < 16; k++) { c.fillStyle = 'rgba(214,138,40,0.55)'; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 0, 6.3); c.fill(); } }, 2, 2) });
+    var granite = NA.rockMaterial();
     var termite = flat(0xa8703e), aloeM = flat(0x5a8a50), aloeFl = flat(0xe0622a), euph = flat(0x5d8a4a), quiver = flat(0xb89a6a), quivLeaf = flat(0x98a84a);
 
     // ---- baobabs: bottle trunks with bulges, bare upturned branches, a thin crown (dry season) ----
     function baobab(x, z, sc) {
       var y = K.height(x, z) - 0.3;
       var prof = [[1.5, 0], [1.75, 0.6], [1.5, 1.6], [1.25, 2.6], [1.45, 3.4], [1.2, 4.2], [0.85, 4.8], [0.6, 5.0]].map(function (q) { return new THREE.Vector2(q[0] * sc, q[1] * sc); });
-      E.add(new THREE.LatheGeometry(prof, 16), bark, x, y, z, { ry: rnd() * 6 });
+      E.add(NA.trunkGeo(prof.map(function (q) { return [q.x, q.y]; }), K.light ? 14 : 28, 0.09), bark, x, y, z, { ry: rnd() * 6 });
       for (var i = 0; i < 6; i++) {
         var a = i / 6 * 6.28 + rnd(), len = rr(1.8, 3.0) * sc, lean = rr(0.45, 0.95);
         var bx = x + Math.cos(a) * 0.55 * sc, bz = z + Math.sin(a) * 0.55 * sc;
         E.add(new THREE.CylinderGeometry(0.1 * sc, 0.26 * sc, len, 6), barkD, bx + Math.cos(a) * len * 0.4 * Math.sin(lean), y + 4.9 * sc + len * 0.4, bz + Math.sin(a) * len * 0.4 * Math.sin(lean), { rz: -Math.cos(a) * lean, rx: Math.sin(a) * lean });
-        E.add(new THREE.SphereGeometry(0.7 * sc, 7, 5), i % 2 ? leafDry : leafA, bx + Math.cos(a) * len * 0.85 * Math.sin(lean), y + 4.9 * sc + len * 0.92, bz + Math.sin(a) * len * 0.85 * Math.sin(lean), { sy: 0.55 });
+        var tipx = bx + Math.cos(a) * len * 0.85 * Math.sin(lean), tipy = y + 4.9 * sc + len * 0.92, tipz = bz + Math.sin(a) * len * 0.85 * Math.sin(lean);
+        (i % 2 ? LBd : LB).canopy(tipx, tipy, tipz, 0.95 * sc, 0.55 * sc, 0.95 * sc, Math.round(9 * lightN), 0.85 * sc, { fill: true });
       }
       K.addCollider(x - 1.5 * sc, x + 1.5 * sc, z - 1.5 * sc, z + 1.5 * sc);
     }
     // ---- umbrella thorn acacia: thin leaning trunk, flat layered crown ----
     function acacia(x, z, sc) {
       var y = K.height(x, z) - 0.2, lean = rr(-0.18, 0.18), lx = rr(-0.18, 0.18), h = rr(3.6, 5.0) * sc;
-      E.add(new THREE.CylinderGeometry(0.14 * sc, 0.3 * sc, h, 7), barkD, x + lean * h * 0.22, y + h / 2, z + lx * h * 0.22, { rz: -lean, rx: lx });
+      E.add(new THREE.CylinderGeometry(0.14 * sc, 0.3 * sc, h, 10, 4), bark, x + lean * h * 0.22, y + h / 2, z + lx * h * 0.22, { rz: -lean, rx: lx });
       var cx = x + lean * h * 0.55, cz2 = z + lx * h * 0.55, cy = y + h;
-      E.add(new THREE.CylinderGeometry(0.1 * sc, 0.12 * sc, 1.3 * sc, 5), barkD, cx - 0.6 * sc, cy - 0.2 * sc, cz2, { rz: 0.6 });
-      E.add(new THREE.CylinderGeometry(0.1 * sc, 0.12 * sc, 1.3 * sc, 5), barkD, cx + 0.6 * sc, cy - 0.2 * sc, cz2 + 0.3 * sc, { rz: -0.6 });
+      E.add(new THREE.CylinderGeometry(0.1 * sc, 0.12 * sc, 1.3 * sc, 5), bark, cx - 0.6 * sc, cy - 0.2 * sc, cz2, { rz: 0.6 });
+      E.add(new THREE.CylinderGeometry(0.1 * sc, 0.12 * sc, 1.3 * sc, 5), bark, cx + 0.6 * sc, cy - 0.2 * sc, cz2 + 0.3 * sc, { rz: -0.6 });
       var R = rr(2.6, 3.6) * sc;
-      E.add(new THREE.SphereGeometry(1, 10, 6), leafC, cx, cy + 0.2 * sc, cz2, { sx: R, sy: 0.32 * sc, sz: R * 0.92 });
-      E.add(new THREE.SphereGeometry(1, 10, 6), rnd() < 0.5 ? leafA : leafB, cx + 0.3, cy + 0.55 * sc, cz2, { sx: R * 0.78, sy: 0.3 * sc, sz: R * 0.7 });
+      E.add(new THREE.SphereGeometry(1, 10, 6), leafC, cx, cy + 0.05 * sc, cz2, { sx: R * 0.86, sy: 0.22 * sc, sz: R * 0.8 });       // dark underside so the sky does not show through
+      for (var tier = 0; tier < 3; tier++) {
+        var tr = R * (1 - tier * 0.2), ty = cy + (0.15 + tier * 0.3) * sc;
+        (rnd() < 0.3 ? LBd : LB).canopy(cx + (tier - 1) * 0.15, ty, cz2, tr, 0.3 * sc, tr * 0.92, Math.round((22 - tier * 5) * lightN), 1.5 * sc, { upper: true, fill: true, tilt: 0.5, lit: 1 });
+      }
       K.addCollider(x - 0.35, x + 0.35, z - 0.35, z + 0.35);
     }
     function aloe(x, z, sc) {
@@ -92,15 +96,15 @@
       K.addCollider(x - 0.55 * sc, x + 0.55 * sc, z - 0.55 * sc, z + 0.55 * sc);
     }
     function boulder(x, z, s, collide) {
-      var y = K.height(x, z);
-      E.add(new THREE.DodecahedronGeometry(s, 1), granite, x, y + s * 0.35, z, { rx: rnd() * 3, ry: rnd() * 3, rz: rnd() * 3, sy: rr(0.7, 1.0), sx: rr(0.9, 1.3) });
+      var y = K.height(x, z), v = Math.floor(rnd() * 5);
+      E.add(NA.rockGeo(v), granite, x, y + s * 0.3, z, { ry: rnd() * 6.3, sx: s * rr(0.95, 1.35), sy: s * rr(0.7, 1.0), sz: s * rr(0.9, 1.25) });
       if (collide && s > 0.7) K.addCollider(x - s * 0.8, x + s * 0.8, z - s * 0.8, z + s * 0.8);
     }
     function koppie(cx, cz, R, n) {
       for (var i = 0; i < n; i++) {
         var a = rnd() * 6.28, d = rnd() * R, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, s = rr(0.9, 2.2) * (1.2 - d / (R * 1.6));
         boulder(x, z, s, true);
-        if (rnd() < 0.5) { var y = K.height(x, z); E.add(new THREE.DodecahedronGeometry(s * 0.7, 1), granite, x + rr(-0.4, 0.4), y + s * 1.05, z + rr(-0.4, 0.4), { rx: rnd() * 3, ry: rnd() * 3 }); }
+        if (rnd() < 0.5) { var y = K.height(x, z); E.add(NA.rockGeo(Math.floor(rnd() * 5)), granite, x + rr(-0.4, 0.4), y + s * 0.95, z + rr(-0.4, 0.4), { ry: rnd() * 6.3, sx: s * 0.75, sy: s * 0.55, sz: s * 0.7 }); }
       }
       // a quiver tree or aloe growing out of the rock
       aloe(cx + rr(-2, 2), cz + rr(-2, 2), 1.2);
@@ -132,6 +136,7 @@
       E.add(new THREE.CylinderGeometry(0.1, 0.14, rr(1.4, 2.8), 6), barkD, dx, dy + 0.15, dz, { rz: Math.PI / 2 + rr(-0.2, 0.2), ry: rr(0, 3) });
     }
     Env.flushed = E.finish();
+    var lm = LB.mesh(NA.leafMaterial()), lmd = LBd.mesh(NA.leafDryMaterial()); if (lm) scene.add(lm); if (lmd) scene.add(lmd);
 
     // ---- instanced grass and shrubs and pebbles ----
     // grass tuft: four crossed tapered blades, dark at the root, pale at the tip (vertex colours)
@@ -155,28 +160,35 @@
       im.count = k; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; scene.add(im); return im;
     }
-    var grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    var GR = [0xa89448, 0x9a8a44, 0xb09c58, 0x7f8a40, 0x8f7a42];
-    scatterInstanced(tuftGeo(), grassMat, K.light ? 1100 : 2600, function () {
+    var grassMat = NA.grassMaterial(false), weedMat = NA.grassMaterial(true);
+    var GR = [0xd8c878, 0xc8b864, 0xe0d08a, 0xa8b45c, 0xbfa55a];
+    scatterInstanced(NA.grassGeo(false), grassMat, K.light ? 1100 : 2800, function () {
       var x = rr(K.bounds.x0 + 2, K.bounds.x1 - 2), z = rr(K.bounds.z0 + 2, K.bounds.z1 - 2);
       if (K.dist(x, z, K.player.x, K.player.z) < 0.01) return null;
       if (vnoise(x, z) < 0.46 && rnd() < 0.7) return null;
       if (z < -75 || Math.abs(z - K.cz(x)) < 1.6 && x > -56 || K.dist(x, z, 0, -6) < 9.5 || K.blocked(x, z, 0.5) || (x < -52 && z > -6 && z < 14)) return null;
-      var s = rr(0.45, 0.95); return { x: x, z: z, sx: s, sy: s * rr(0.7, 1.2), sz: s, c: GR[Math.floor(rnd() * GR.length)] };
+      var s = rr(0.5, 1.0); return { x: x, z: z, sx: s, sy: s * rr(0.6, 1.1), sz: s, c: GR[Math.floor(rnd() * GR.length)] };
     });
-    // taller golden grass along the river banks and dry reeds in the bed
-    scatterInstanced(tuftGeo(), grassMat, K.light ? 300 : 700, function () {
-      var x = rr(-52, 86), z = K.cz(x) + (rnd() < 0.5 ? 1 : -1) * rr(1.2, 4.2);
+    // taller seeding weeds and reeds along the river banks and in the bed
+    scatterInstanced(NA.grassGeo(true), weedMat, K.light ? 320 : 800, function () {
+      var x = rr(-52, 86), z = K.cz(x) + (rnd() < 0.5 ? 1 : -1) * rr(1.2, 4.6);
       if (K.blocked(x, z, 0.4)) return null;
-      var s = rr(0.7, 1.2); return { x: x, z: z, sx: s, sy: s * 1.5, sz: s, c: rnd() < 0.5 ? 0x7a9244 : 0xb8a460 };
+      var s = rr(0.8, 1.2); return { x: x, z: z, sx: s, sy: s * rr(1.4, 2.0), sz: s, c: rnd() < 0.5 ? 0xa8b860 : 0xd8c47a };
+    });
+    // wild weed patches scattered over the plain (taller, greener clumps)
+    scatterInstanced(NA.grassGeo(true), weedMat, K.light ? 160 : 420, function () {
+      var x = rr(K.bounds.x0 + 4, K.bounds.x1 - 4), z = rr(K.bounds.z0 + 4, K.bounds.z1 - 4);
+      if (!free(x, z, 0.4) || vnoise(x, z) < 0.5 || z < -78) return null;
+      var s = rr(0.7, 1.1); return { x: x, z: z, sx: s, sy: s * rr(0.9, 1.5), sz: s, c: rnd() < 0.5 ? 0x9cae58 : 0xc8b868 };
     });
     // mopane and thorn scrub
-    var shrubGeo = new THREE.IcosahedronGeometry(0.7, 0), shrubMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    var shrubB = new NA.LeafBatch(); shrubB.canopy(0, 0.45, 0, 0.8, 0.55, 0.8, K.light ? 16 : 34, 0.8, { fill: true, tilt: 1.2 });
+    var shrubGeo = shrubB.mesh(NA.leafMaterial()).geometry, shrubMat = NA.leafMaterial();
     var SC = [0x55702f, 0x647d38, 0x4a6230, 0x7a7a3c];
     scatterInstanced(shrubGeo, shrubMat, K.light ? 70 : 170, function () {
       var x = rr(K.bounds.x0 + 3, K.bounds.x1 - 3), z = rr(K.bounds.z0 + 3, K.bounds.z1 - 3);
       if (!free(x, z, 0.5) || vnoise(x, z) < 0.42) return null;
-      var s = rr(0.7, 1.5); return { x: x, z: z, y: 0.3, sx: s * 1.3, sy: s * 0.85, sz: s, c: SC[Math.floor(rnd() * 4)] };
+      var s = rr(0.8, 1.6); return { x: x, z: z, y: 0.05, sx: s * 1.2, sy: s * 0.9, sz: s, c: SC[Math.floor(rnd() * 4)] };
     });
     // river pebbles and gravel bars
     var pebGeo = new THREE.DodecahedronGeometry(0.16, 0), pebMat = new THREE.MeshLambertMaterial({ color: 0xffffff });

@@ -59,6 +59,20 @@
     s.connect(f); f.connect(g); g.connect(A.master); s.start(t, Math.random() * 2); s.stop(t + dur + 0.1);
   }
 
+  // title-screen drums: a slow hand-drum pattern that builds, then fades (played from a tap, so the browser allows sound)
+  A.drums = function (seconds) {
+    if (!A.ctx) return; var ctx = A.ctx, t0 = ctx.currentTime + 0.05, g = ctx.createGain(); g.gain.value = 0.0; g.connect(A.master);
+    g.gain.linearRampToValueAtTime(0.9, t0 + 0.6); g.gain.setValueAtTime(0.9, t0 + seconds - 1.6); g.gain.linearRampToValueAtTime(0.0, t0 + seconds);
+    var beat = 0.62, pat = [1, 0, 0.55, 0.7, 1, 0, 0.6, 0.45, 1, 0.5, 0.55, 0.7, 1, 0.8, 0.9, 1];
+    for (var i = 0; i * beat * 0.5 < seconds; i++) {
+      var v = pat[i % pat.length]; if (!v) continue; var t = t0 + i * beat * 0.5;
+      var o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine';
+      var hi = (i % 4 === 2 || i % 4 === 3); o.frequency.setValueAtTime(hi ? 150 : 92, t); o.frequency.exponentialRampToValueAtTime(hi ? 95 : 48, t + 0.22);
+      og.gain.setValueAtTime(v * 0.8, t); og.gain.exponentialRampToValueAtTime(0.001, t + (hi ? 0.28 : 0.5));
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.55);
+      if (hi) { var nb = ctx.createBufferSource(); nb.buffer = A.white; var nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1800; var ng = ctx.createGain(); ng.gain.setValueAtTime(v * 0.12, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.06); nb.connect(nf); nf.connect(ng); ng.connect(g); nb.start(t, Math.random() * 2, 0.08); }
+    }
+  };
   A.footstep = function (inChannel) { burst(inChannel ? 380 : 520, 0.12, 0.10, 'lowpass'); };
   A.blip = function () {
     if (!A.ready) return;

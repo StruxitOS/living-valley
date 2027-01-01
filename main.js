@@ -63,14 +63,45 @@
     if (rv === 'audio' || rv === 'visual' || rv === 'both') {
       var inp = document.querySelector('input[name=rv][value=' + rv + ']'); if (inp) inp.checked = true;
     }
+    // ---- title -> name -> start ----
+    var stepEls = ['stepTitle', 'stepName', 'stepGo'];
+    function showStep(id) { stepEls.forEach(function (s) { K.qs(s).classList.toggle('show', s === id); }); }
+    document.body.classList.add('preStart'); var skyT0 = K.Sky.t; K.titleMode = true; K.Sky.hold = true; K.Sky.t = 0.735;      // golden dusk behind the title
+    var drumsTimer = null;
+    K.qs('tapBtn').onclick = function () {
+      K.Audio.init(); if (K.Audio.ctx && K.Audio.ctx.state === 'suspended') K.Audio.ctx.resume();
+      K.Audio.drums(7.5); showStep('stepName'); renderChips();
+      setTimeout(function () { try { K.qs('nameInput').focus(); } catch (e) { } }, 300);
+    };
+    K.qs('skipBtn').onclick = function () { showStep('stepName'); };
+    function renderChips() {
+      var box = K.qs('nameChips'); box.innerHTML = '';
+      K.Save.profiles().slice(0, 6).forEach(function (p) {
+        var b = document.createElement('button'); b.textContent = p.name;
+        b.onclick = function () { K.qs('nameInput').value = p.name; goName(); }; box.appendChild(b);
+      });
+    }
+    function goName() {
+      var nm = K.Save.cleanName(K.qs('nameInput').value);
+      if (nm.length < 2) { K.qs('nameMsg').textContent = 'Please enter a name of at least 2 letters or numbers.'; return; }
+      K.qs('nameMsg').textContent = ''; K.Save.setProfile(nm);
+      K.qs('welcomeName').textContent = 'Welcome, ' + K.Save.displayName;
+      var sv = K.Save.peek();
+      if (sv) { K.qs('contBtn').style.display = 'block'; K.qs('contInfo').textContent = 'Saved game found: ' + K.Save.summary(sv); K.qs('startBtn').className = 'bigBtn secondary'; K.qs('startBtn').textContent = 'New game'; }
+      else { K.qs('contBtn').style.display = 'none'; K.qs('contInfo').textContent = 'New player. Your progress will save under this name on this phone.'; K.qs('startBtn').className = 'bigBtn'; K.qs('startBtn').textContent = 'Start'; }
+      showStep('stepGo');
+    }
+    K.qs('nameGo').onclick = goName;
+    K.qs('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') goName(); e.stopPropagation(); });
+    K.qs('nameInput').addEventListener('keyup', function (e) { e.stopPropagation(); });
+    K.qs('backName').onclick = function () { showStep('stepName'); renderChips(); };
     K.qs('startBtn').onclick = function () {
-      if (K.Save.peek() && !confirm('Start a new game? Your saved progress will be replaced the next time the game saves.')) return;
+      if (K.Save.peek() && !confirm('Start a new game as ' + K.Save.displayName + '? Your saved progress under this name will be replaced the next time the game saves.')) return;
       startGame(false);
     };
-    if (K.params.get('fresh')) K.Save.clear();
-    var sv = K.Save.peek();
-    if (sv) { K.qs('contBtn').style.display = 'inline-block'; K.qs('contInfo').textContent = 'Saved game found: ' + K.Save.summary(sv); K.qs('startBtn').className = 'secondary'; K.qs('startBtn').textContent = 'New game'; }
     K.qs('contBtn').onclick = function () { startGame(true); };
+    if (K.params.get('fresh')) K.Save.clear();
+    K.initialSkyT = skyT0;
     K.qs('unstickBtn').onclick = function () { K.togglePause(false); if (!K.unstick()) { K.player.x = 0; K.player.z = 10; K.player.y = K.height(0, 10); } };
     var qb = K.qs('qualBtn'); if (qb) { qb.textContent = 'Graphics: ' + ({ auto: 'Auto (' + (K.light ? 'Light' : 'Full') + ')', full: 'Full', light: 'Light' }[K.quality] || 'Auto');
       qb.onclick = function () { var nx = { auto: 'light', light: 'full', full: 'auto' }[K.quality] || 'auto'; try { localStorage.setItem('kesa_quality', nx); } catch (e) { } K.Save.save(true); location.search = '?'; }; }
@@ -114,8 +145,9 @@
     var sel = document.querySelector('input[name=rv]:checked');
     K.returnVariant = sel ? sel.value : 'audio';
     K.Guide.on = K.params.get('guide') === '0' ? false : K.qs('guideChk').checked;
-    K.Log.reset(); K.Log.meta.returnVariant = K.returnVariant; K.Log.meta.guide = K.Guide.on ? 'on' : 'off';
+    K.Log.reset(); K.Log.meta.returnVariant = K.returnVariant; K.Log.meta.guide = K.Guide.on ? 'on' : 'off'; K.Log.meta.player = K.Save.displayName || 'unnamed';
     K.Audio.init();
+    document.body.classList.remove('preStart'); K.titleMode = false; K.Sky.hold = false; if (K.initialSkyT !== undefined) K.Sky.t = K.initialSkyT;
     var snap = cont ? K.Save.peek() : null;
     if (!cont) K.Save.clear();
     if (snap) { try { K.Save.apply(snap); } catch (err) { K.Save.clear(); K.S = K.S; K.showError('Saved game could not be loaded (' + err.message + '). Starting fresh.'); location.search = '?fresh=1'; return; } }
@@ -202,12 +234,20 @@
     if (sideT > 2) { sideT = 0; K.Inventory.checkSide(); }
   };
 
+  // slow cinematic drift around the settlement while the title is up
+  function titleCam(now) {
+    var t = now * 0.00007, cx = 6, cz = -4, r = 58 + 10 * Math.sin(t * 1.7), a = -1.9 + Math.sin(t) * 0.9 + t * 0.15;
+    var x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r * 0.75, y = K.height(x, z) + 9 + 3 * Math.sin(t * 2.3);
+    camera.position.set(x, y, z); camera.up.set(0, 1, 0); camera.lookAt(cx - 6, K.height(cx, cz) + 4.5, cz);
+    K.lights.dir.position.set(x + K.sunDir.x * 140, y + K.sunDir.y * 140, z + K.sunDir.z * 140); K.lights.dir.target.position.set(cx, 0, cz);
+  }
   function frame() {
     requestAnimationFrame(frame);
     var now = performance.now();
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (K.started && !K.paused && !K.invOpen) { time += dt; update(dt, now); }
     K.updateCamera(camera, time);
+    if (K.titleMode && !K.started) titleCam(now);
     if (!K.started || K.paused || K.invOpen) K.Sky.update(0, camera);
     K.HUD.update(camera);
     renderer.render(scene, camera);

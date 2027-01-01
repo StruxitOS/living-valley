@@ -62,6 +62,10 @@
     // withered fields: dull olive-brown
     var field = fieldWeight(x, z);
     r = K.lerp(r, 0.52, field * 0.7); g = K.lerp(g, 0.47, field * 0.7); b = K.lerp(b, 0.30, field * 0.7);
+    var sl = Math.max(Math.abs(K.height(x + 1.5, z) - h), Math.abs(K.height(x, z + 1.5) - h)) / 1.5;
+    var steep = K.smoothstep(0.32, 0.95, sl) * (1 - field * 0.9) * (1 - bed);
+    var band = 0.5 + 0.5 * Math.sin(h * 2.1 + (K.Nature ? K.Nature.noise3(x * 0.08, h * 0.2, z * 0.08) * 5 : 0));
+    r = K.lerp(r, 0.40 + 0.12 * band, steep); g = K.lerp(g, 0.32 + 0.09 * band, steep); b = K.lerp(b, 0.27 + 0.07 * band, steep);
     var n = 0.035 * Math.sin(x * 0.7 + z * 0.3) * Math.cos(z * 0.6) + 0.025 * Math.sin(x * 2.3) * Math.sin(z * 2.1);
     out[0] = r + n; out[1] = g + n; out[2] = b + n;
   }
@@ -97,7 +101,7 @@
     geom.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geom.computeVertexNormals();
     colorAttr = geom.attributes.color;
-    var mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    var gt = K.Nature.groundTex(); var mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: gt });
     var mesh = new THREE.Mesh(geom, mat);
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -112,6 +116,7 @@
     low.rotation.x = -Math.PI / 2;
     low.position.set(0, -6, 0);
     scene.add(low);
+    K.Nature.buildMountains(scene);
     return mesh;
   };
 
