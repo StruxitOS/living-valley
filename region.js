@@ -37,7 +37,7 @@
 
     // ---- materials ----
     var bark = new THREE.MeshLambertMaterial({ map: tex(64, 128, function (c, w, h) { c.fillStyle = '#7c6a58'; c.fillRect(0, 0, w, h); for (var i = 0; i < 40; i++) { c.fillStyle = 'rgba(' + (40 + Math.random() * 40 | 0) + ',30,20,0.35)'; c.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h); } }, 2, 1) });
-    var barkD = flat(0x4a3a2c), leafA = flat(0x6f8a3a), leafB = flat(0x86a24a), leafC = flat(0x566f2d), leafDry = flat(0x9a9a4a);
+    var barkD = flat(0x4a3a2c), leafA = flat(0x5a7a30), leafB = flat(0x6e8e3a), leafC = flat(0x48602a), leafDry = flat(0x8a8a44);
     var granite = new THREE.MeshLambertMaterial({ map: tex(128, 128, function (c, w, h) { c.fillStyle = '#a89a90'; c.fillRect(0, 0, w, h); for (var i = 0; i < 500; i++) { c.fillStyle = 'rgba(' + (60 + Math.random() * 120 | 0) + ',' + (50 + Math.random() * 80 | 0) + ',50,0.18)'; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 2 + Math.random() * 3); } for (var k = 0; k < 16; k++) { c.fillStyle = 'rgba(214,138,40,0.55)'; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 0, 6.3); c.fill(); } }, 2, 2) });
     var termite = flat(0xa8703e), aloeM = flat(0x5a8a50), aloeFl = flat(0xe0622a), euph = flat(0x5d8a4a), quiver = flat(0xb89a6a), quivLeaf = flat(0x98a84a);
 
@@ -156,7 +156,7 @@
       im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; scene.add(im); return im;
     }
     var grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    var GR = [0xb8a458, 0xa89a4a, 0xc2b064, 0x9a9448, 0xb09050];
+    var GR = [0xa89448, 0x9a8a44, 0xb09c58, 0x7f8a40, 0x8f7a42];
     scatterInstanced(tuftGeo(), grassMat, K.light ? 1100 : 2600, function () {
       var x = rr(K.bounds.x0 + 2, K.bounds.x1 - 2), z = rr(K.bounds.z0 + 2, K.bounds.z1 - 2);
       if (K.dist(x, z, K.player.x, K.player.z) < 0.01) return null;
@@ -168,11 +168,11 @@
     scatterInstanced(tuftGeo(), grassMat, K.light ? 300 : 700, function () {
       var x = rr(-52, 86), z = K.cz(x) + (rnd() < 0.5 ? 1 : -1) * rr(1.2, 4.2);
       if (K.blocked(x, z, 0.4)) return null;
-      var s = rr(0.7, 1.2); return { x: x, z: z, sx: s, sy: s * 1.5, sz: s, c: 0xc8b46a };
+      var s = rr(0.7, 1.2); return { x: x, z: z, sx: s, sy: s * 1.5, sz: s, c: rnd() < 0.5 ? 0x7a9244 : 0xb8a460 };
     });
     // mopane and thorn scrub
     var shrubGeo = new THREE.IcosahedronGeometry(0.7, 0), shrubMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    var SC = [0x6f7f3a, 0x7d8a45, 0x5f7235, 0x8a8a44];
+    var SC = [0x55702f, 0x647d38, 0x4a6230, 0x7a7a3c];
     scatterInstanced(shrubGeo, shrubMat, K.light ? 70 : 170, function () {
       var x = rr(K.bounds.x0 + 3, K.bounds.x1 - 3), z = rr(K.bounds.z0 + 3, K.bounds.z1 - 3);
       if (!free(x, z, 0.5) || vnoise(x, z) < 0.42) return null;

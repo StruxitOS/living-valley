@@ -12,8 +12,8 @@
   var moonDir = new THREE.Vector3(-0.2, -0.9, -0.35);
   var skyMat, stars, moon, cloudGroup, clouds = [], rainLines, rainPos, windX = 1.0;
   var COLORS = {
-    dayTop: [0.42, 0.60, 0.82], dayHor: [0.93, 0.80, 0.60],
-    duskTop: [0.30, 0.34, 0.60], duskHor: [1.0, 0.52, 0.28],
+    dayTop: [0.20, 0.34, 0.64], dayHor: [0.90, 0.68, 0.48],
+    duskTop: [0.22, 0.24, 0.52], duskHor: [0.96, 0.44, 0.24],
     nightTop: [0.04, 0.06, 0.16], nightHor: [0.10, 0.13, 0.26]
   };
   function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -116,7 +116,7 @@
     }
     // sun and moon
     var a = (Sk.t - 0.25) * Math.PI * 2;
-    K.sunDir.set(Math.cos(a), Math.sin(a), 0.35).normalize();
+    K.sunDir.set(Math.cos(a), Math.sin(a) * 0.6, 0.5).normalize();
     moonDir.copy(K.sunDir).multiplyScalar(-1);
     var e = Sk.elev = K.sunDir.y;
     var night = Sk.night = sm(0.02, -0.2, e), day = Sk.dayW = sm(0.0, 0.3, e), dusk = Sk.dusk = Math.max(0, 1 - night - day);
@@ -139,23 +139,23 @@
     // fog follows the horizon
     if (K.scene && K.scene.fog) {
       K.scene.fog.color.setRGB(hor[0], hor[1], hor[2]);
-      var near = K.lerp(90, 14, Math.max(Sk.dust, Sk.rain * 0.5)) * (1 - grey * 0.25);
-      var far = K.lerp(540, 150, Math.max(Sk.dust, Sk.rain * 0.6)) * (1 - grey * 0.3);
+      var near = K.lerp(60, 14, Math.max(Sk.dust, Sk.rain * 0.5)) * (1 - grey * 0.25);
+      var far = K.lerp(420, 150, Math.max(Sk.dust, Sk.rain * 0.6)) * (1 - grey * 0.3);
       K.scene.fog.near = near; K.scene.fog.far = far;
     }
 
     // lights
-    var sunI = 1.15 * sm(-0.02, 0.25, e) * (1 - 0.6 * Sk.cover);
+    var sunI = 1.45 * sm(-0.02, 0.2, e) * (1 - 0.6 * Sk.cover);
     if (K.lights.dir) {
-      K.lights.dir.color.setRGB(1, K.lerp(0.55, 0.88, K.clamp(e * 2.2, 0, 1)), K.lerp(0.3, 0.72, K.clamp(e * 2.2, 0, 1)));
+      K.lights.dir.color.setRGB(1, K.lerp(0.48, 0.80, K.clamp(e * 3.0, 0, 1)), K.lerp(0.24, 0.55, K.clamp(e * 3.0, 0, 1)));
     }
     Sk.dirI = sunI;
     var moonI = 0.55 * night * (1 - 0.65 * Sk.cover);
     if (K.lights.moon) { K.lights.moon.intensity = moonI; K.lights.moon.visible = moonI > 0.01; }
-    Sk.hemiI = K.lerp(0.55, 0.85, K.clamp(day + dusk * 0.55, 0, 1)) * (1 - 0.12 * Sk.cover);
+    Sk.hemiI = K.lerp(0.5, 0.62, K.clamp(day + dusk * 0.55, 0, 1)) * (1 - 0.12 * Sk.cover);
     if (K.lights.hemi) {
-      K.lights.hemi.color.setRGB(K.lerp(0.45, 1.0, 1 - night), K.lerp(0.55, 0.91, 1 - night), K.lerp(0.85, 0.78, 1 - night));
-      K.lights.hemi.groundColor.setRGB(K.lerp(0.14, 0.48, 1 - night), K.lerp(0.14, 0.39, 1 - night), K.lerp(0.24, 0.28, 1 - night));
+      K.lights.hemi.color.setRGB(K.lerp(0.45, 0.66, 1 - night), K.lerp(0.55, 0.72, 1 - night), K.lerp(0.85, 0.98, 1 - night));
+      K.lights.hemi.groundColor.setRGB(K.lerp(0.14, 0.50, 1 - night), K.lerp(0.14, 0.31, 1 - night), K.lerp(0.24, 0.20, 1 - night));
     }
 
     if (!camera) return;

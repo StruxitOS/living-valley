@@ -27,7 +27,10 @@
     t.anisotropy = 2; return t;
   }
   var T = {};
-  function lit(map, extra) { return new THREE.MeshLambertMaterial(Object.assign({ map: map }, extra || {})); }
+  function lit(map, extra) {
+    if (!K.light) return new THREE.MeshStandardMaterial(Object.assign({ map: map, bumpMap: map, bumpScale: 2.2, roughness: 0.96, metalness: 0 }, extra || {}));   // relief on the plaster, thatch and stone
+    return new THREE.MeshLambertMaterial(Object.assign({ map: map }, extra || {}));
+  }
   var flatCache = {};
   function flat(hex, extra) { var k = hex + (extra ? JSON.stringify(extra) : ''); if (!flatCache[k]) flatCache[k] = new THREE.MeshLambertMaterial(Object.assign({ color: hex }, extra || {})); return flatCache[k]; }
   K.flat = flat;

@@ -18,12 +18,14 @@
     if (K.isTouch) document.body.classList.add('touch');
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !K.isTouch });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, K.light ? 1 : K.isTouch ? 1.5 : 2));
-    var useShadows = K.params.get('shadows') ? K.params.get('shadows') !== '0' : !K.isTouch;
+    var strong = !K.isTouch || (!K.light && (navigator.deviceMemory || 0) >= 6);
+    var useShadows = K.params.get('shadows') ? K.params.get('shadows') !== '0' : strong;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = useShadows;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap; K.renderer = renderer;
 
     scene = K.scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xe3c9a0, K.light ? 60 : 90, K.light ? 330 : 540);
+    scene.fog = new THREE.Fog(0xe3c9a0, K.light ? 50 : 60, K.light ? 300 : 420);
     camera = K.camera = new THREE.PerspectiveCamera(72, 1, 0.1, 3200);
 
     sunDir = K.sunDir;
@@ -33,7 +35,7 @@
     K.lights.dir = new THREE.DirectionalLight(0xffdfb0, 1.15);
     K.lights.dir.castShadow = useShadows;
     var sc = K.lights.dir.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 1; sc.far = 320;
-    K.lights.dir.shadow.mapSize.set(2048, 2048); K.lights.dir.shadow.bias = -0.0008;
+    K.lights.dir.shadow.mapSize.set(K.isTouch ? 1024 : 2048, K.isTouch ? 1024 : 2048); K.lights.dir.shadow.bias = -0.0008;
     scene.add(K.lights.dir); scene.add(K.lights.dir.target);
     K.lights.interior = new THREE.PointLight(0xffd9a8, 0, 24); K.lights.interior.position.set(-62, 4.2, 4); scene.add(K.lights.interior);
     K.lights.ghost = new THREE.PointLight(0xffe2b0, 0, 16); K.lights.ghost.position.set(-65.5, 2.4, 4); scene.add(K.lights.ghost);
@@ -209,7 +211,10 @@
     if (!K.started || K.paused || K.invOpen) K.Sky.update(0, camera);
     K.HUD.update(camera);
     renderer.render(scene, camera);
+    if (fpsEl) { fpsN++; fpsT += dt; if (fpsT >= 1) { var ri = renderer.info.render; fpsEl.textContent = Math.round(fpsN / fpsT) + ' fps \u00B7 ' + ri.calls + ' draws \u00B7 ' + Math.round(ri.triangles / 1000) + 'k tris \u00B7 ' + (K.light ? 'Light' : 'Full') + (renderer.shadowMap.enabled ? ' \u00B7 shadows' : '') + ' \u00B7 ' + renderer.domElement.width + 'x' + renderer.domElement.height; fpsN = 0; fpsT = 0; } }
   }
+  var fpsEl = null, fpsN = 0, fpsT = 0;
+  if (new URLSearchParams(location.search).get('fps')) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:20;font:11px monospace;background:rgba(0,0,0,.6);color:#9fe;padding:2px 8px;border-radius:6px;pointer-events:none'; document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(fpsEl); }); }
 
   // ---- debug helpers (open the browser console and type KESA.debug.help()) ----
   K.debug = {

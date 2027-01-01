@@ -39,7 +39,7 @@
     var t = K.smoothstep(14, 84, -z);
     var nz = K.vnoise ? K.vnoise(x, z) : 0.5;
     // bushveld floor: red-ochre sand blended with golden grassveld and iron-rich patches
-    var r = 0.52, g = 0.38, b = 0.24;
+    var r = 0.50, g = 0.33, b = 0.20;
     var grass = K.smoothstep(0.46, 0.66, nz);
     r = K.lerp(r, 0.58, grass); g = K.lerp(g, 0.5, grass); b = K.lerp(b, 0.27, grass);
     var iron = K.smoothstep(0.55, 0.3, nz) * 0.6;
@@ -52,6 +52,8 @@
     // the dry river: pale sand and gravel
     var df = K.smoothstep(-57, -50, x);
     var d = Math.abs(z - K.cz(x));
+    var wet = (1 - K.smoothstep(2.4, 6.5, d)) * K.smoothstep(1.4, 3.0, d) * df;     // moist banks
+    r = K.lerp(r, 0.30, wet * 0.6); g = K.lerp(g, 0.27, wet * 0.6); b = K.lerp(b, 0.16, wet * 0.6);
     var bed = (1 - K.smoothstep(1.0, 3.8, d)) * df;
     r = K.lerp(r, 0.72, bed); g = K.lerp(g, 0.64, bed); b = K.lerp(b, 0.48, bed);
     // worn footpaths near the village (trampled pale earth)
