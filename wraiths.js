@@ -245,7 +245,7 @@
   function fp() { var p = K.refs.filterPos; return { x: p.x, z: p.z }; }
   function ringSpawn(type, n) {
     var f = fp();
-    for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, d = 32 + Math.random() * 16, c = clampB(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d); if (K.dist(c[0], c[1], PLAZA.x, PLAZA.z) < PLAZA.r + 3) { i--; continue; } add(type, c[0], c[1], { def: true }); }
+    for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, d = 32 + Math.random() * 16, c = clampB(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d); if (K.dist(c[0], c[1], PLAZA.x, PLAZA.z) < PLAZA.r + 3) { i--; continue; } var ce = add(type, c[0], c[1], { def: true }); if (type === 'crawler') { W._fc = (W._fc || 0) + 1; if (W._fc % 2 === 0) ce.tgtFire = true; } }
   }
   W.defAlive = function () { var n = 0; W.list.forEach(function (e) { if (e.def && !e.dead) n++; }); return n; };
   W.startDefence = function () {
@@ -288,6 +288,7 @@
     S = K.S; var P = K.player, St = K.Stats, night = K.Sky.night;
     if (W.cd > 0) W.cd -= dt;
     if (K.Villages) K.Villages.update(dt);
+    if (K.Emergency) K.Emergency.update(dt);
     // wraiths at night
     var cap = night > 0.55 ? Math.min(5, 2 + Math.floor(St.lv / 2)) : 0; W.spawnT = (W.spawnT || 0) - dt;
     var nWr = W.list.filter(function (w) { return w.type === 'wraith' && !w.dead; }).length;
@@ -317,9 +318,11 @@
         w.g.position.set(w.x, K.height(w.x, w.z) + 1.0 + Math.sin(w.ph) * 0.18, w.z);
       } else if (w.type === 'crawler') {
         var tx = w.x, tz = w.z, atFilter = false;
-        if (f && W.def.active && d > 6) { tx = f.x; tz = f.z; } else { tx = P.x; tz = P.z; }
+        var hpos = w.tgtFire && W.def.active ? K.Economy.hearthPos() : null;
+        if (hpos && d > 6) { tx = hpos.x; tz = hpos.z; } else if (f && W.def.active && d > 6) { tx = f.x; tz = f.z; } else { tx = P.x; tz = P.z; }
         var tdx = tx - w.x, tdz = tz - w.z, td = Math.hypot(tdx, tdz) || 1;
-        if (f && W.def.active && K.dist(w.x, w.z, f.x, f.z) < 2.6) { atFilter = true; S.filterHP = Math.max(0, S.filterHP - 3 * dt); }
+        if (hpos && K.dist(w.x, w.z, hpos.x, hpos.z) < 2.4) { atFilter = true; K.Emergency.hit(4 * dt); }
+        else if (f && W.def.active && !w.tgtFire && K.dist(w.x, w.z, f.x, f.z) < 2.6) { atFilter = true; S.filterHP = Math.max(0, S.filterHP - 3 * dt); }
         else if (d < 1.4 && w.cd <= 0 && !St.down && !w.stun) { w.cd = 1.2; K.Combat.incoming(w, 6, 'a silt crawler'); }
         if (!atFilter && td > 1.2 && sp && (W.def.active || d < 14)) { w.x += tdx / td * sp * dt; w.z += tdz / td * sp * dt; }
         w.g.position.set(w.x, K.height(w.x, w.z) + Math.abs(Math.sin(w.ph * 2)) * 0.06, w.z); w.g.rotation.y = Math.atan2(-tdx, -tdz);
@@ -387,7 +390,7 @@
     S = K.S; var St = K.Stats;
     if (C.blocking) { C.blockT += dt; St.ep = Math.max(0, St.ep - 2 * dt); St.sinceSpend = 0; if (St.ep <= 0) { C.blocking = false; C.broken = 1.8; } if (K.S.busy || K.Dialog.active || K.paused) C.blocking = false; } else C.blockT = 0;
     if (C.broken > 0) C.broken -= dt; if (C.strikeT > 0) C.strikeT -= dt; if (C.bump > 0) C.bump -= dt;
-    C.speedMul = C.blocking ? 0.55 : 1;
+    C.speedMul = (C.blocking ? 0.55 : 1) * (K.Potions ? K.Potions.speedMul() : 1);
     if (!C.staff) return;
     var has = S.staff, sw = C.strikeT > 0 ? Math.sin((1 - C.strikeT / 0.3) * Math.PI) : 0;
     C.staff.visible = has; C.shield.visible = !!S.shield; C.fist.visible = !has && sw > 0.02;

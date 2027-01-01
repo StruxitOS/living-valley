@@ -62,11 +62,12 @@
   function burnable() { return S.cans > 0 && S.wood >= 2; }
   function servedCount() { var n = 0; K.households.forEach(function (h) { if (h.served) n++; }); return n; }
   Ec.servedCount = servedCount;
-  Ec.GOAL = 6;
+  Ec.GOAL = 6; Ec.TOTAL = 13;
 
   function canRest() { if (K.Raids && K.Raids.restReady()) return true; if (K.Raids && K.Raids.stage() > 0) return false; return S.flags.allServed && !S.flags.defended && !S.filterBroken && !K.Wraiths.def.active && K.Sky.night < 0.3 && S.cans <= 0 && S.boiled <= 0; }
   function hearthLabel() {
     if (!S.waterClean) return null;
+    var eml = K.Emergency && K.Emergency.hearthLabel(); if (eml) return eml;
     if (canRest()) return { text: 'Rest by the fire until dusk', action: true, hold: 1.4 };
     if (!S.flags.boilTaught) return { text: 'A fire pit. (Ask Orion why clear water is not always safe.)', action: false };
     if (S.boiled > 0) return { text: 'The boiled water is ready. Carry it to the homes.', action: false };
@@ -75,6 +76,7 @@
     return { text: 'Light the fire and boil the water', action: true };
   }
   function boil() {
+    if (K.Emergency && !K.Emergency.canBoil()) { K.HUD.toast('The fire is too weak to boil.', 2200); return; }
     K.QTE.start({ title: 'Light the fire', type: 'seq', steps: 4, stepTime: 1.7, cost: 6, failCost: 5, hint: K.isTouch ? 'Tap the arrows shown' : 'Press the arrow keys shown',
       onDone: function (ok) {
         if (!ok) { K.HUD.toast('The sparks die. Try again.', 2200); return; }
@@ -84,7 +86,9 @@
       } });
   }
   var hearthLight, hearthFlame;
-  function hearthGlow(on) { if (hearthLight) { hearthLight.intensity = on ? 1.6 : 0; hearthFlame.visible = on; } }
+  Ec.hearthLevel = function (f) { if (!hearthLight) return; hearthLight.intensity = f > 0.02 ? 0.4 + 1.6 * f : 0; hearthFlame.visible = f > 0.02; hearthFlame.scale.setScalar(0.4 + 0.9 * f); };
+  Ec.respawnWood = function () { for (var i = 0; i < woodPiles.length; i++) if (woodPiles[i].taken) { woodPiles[i].taken = false; woodPiles[i].g.visible = true; S.woodTaken[i] = false; return; } };
+  function hearthGlow(on) { if (K.Emergency && K.Emergency.active()) return; if (hearthLight) { hearthLight.intensity = on ? 1.6 : 0; hearthFlame.visible = on; } }
 
   function buildHearth() {
     var B = new K.Builder(HEARTH.x, HEARTH.z, 0, K.height(HEARTH.x, HEARTH.z));
@@ -123,9 +127,10 @@
         },
         onUse: function () {
           S.boiled--; h.served = true; S.served[h.name] = true; K.Audio.blip(); K.Stats.award(18);
-          Ec.earn(12 + (S.boiled === 0 ? 3 : 0), h.name);
+          Ec.earn(18 + (S.boiled === 0 ? 6 : 0) + (K.Emergency && K.Emergency.active() ? 10 : 0), h.name);
           K.Log.event('delivered', h.name);
-          var n = servedCount(); K.HUD.toast(h.name + ' thanks you. Homes served: ' + n + '/' + Ec.GOAL, 3000);
+          var n = servedCount(); K.HUD.toast(h.name + ' thanks you. Homes served: ' + n + '/' + (n < Ec.GOAL ? Ec.GOAL : Ec.TOTAL), 3000);
+          if (n === Ec.TOTAL && !S.flags.allThirteen) { S.flags.allThirteen = true; K.Stats.once('allThirteen', 150); Ec.earn(100, 'every home has safe water'); K.HUD.toast('All thirteen homes drink safe water. The whole hollow is grateful.', 5200); K.Log.event('all_thirteen'); }
           if (n === Ec.GOAL && !S.flags.allServed) { S.flags.allServed = true; K.Stats.once('allServed', 80); Ec.earn(40, 'the valley has safe water'); K.HUD.toast('Six homes drink safe water tonight. The valley lights its lamps.', 4500); K.Log.event('all_served'); }
           Ec.lampsForServed();
         } });
@@ -198,9 +203,10 @@
     K.regInteract({ id: 'repair', pos: new THREE.Vector3(K.refs.filterPos.x, K.height(K.refs.filterPos.x, K.refs.filterPos.z) + 1, K.refs.filterPos.z), radius: 3.6,
       label: function () { return S.filterBroken ? { text: 'Repair the filter', action: true } : null; }, onUse: function () { K.Wraiths.repairFilter(); } });
     buildStalls(); buildLore(); buildHearth(); buildWood(); buildHouseholdInteracts(); buildFillPoint();
-    K.regInteract({ id: 'hearth', pos: new THREE.Vector3(HEARTH.x, K.height(HEARTH.x, HEARTH.z) + 1, HEARTH.z), radius: 2.8, label: hearthLabel, onUse: function () { if (canRest()) { K.Sky.t = 0.78; K.HUD.toast('You rest until the light goes.', 2600); K.Log.event('rested_to_dusk'); } else if (burnable()) boil(); } });
+    K.regInteract({ id: 'hearth', pos: new THREE.Vector3(HEARTH.x, K.height(HEARTH.x, HEARTH.z) + 1, HEARTH.z), radius: 2.8, label: hearthLabel, onUse: function () { if (K.Emergency && K.Emergency.hearthUse()) return; if (canRest()) { K.Sky.t = 0.78; K.HUD.toast('You rest until the light goes.', 2600); K.Log.event('rested_to_dusk'); } else if (burnable()) boil(); } });
     K.Economy.restore();
     if (K.Zuri) K.Zuri.build();
+    if (K.Emergency) K.Emergency.build();
     if (K.Raids) K.Raids.build();
     if (K.Villages) { K.Villages.build(); K.Villages.buildClues(); K.Villages.init(); }
   };

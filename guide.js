@@ -28,6 +28,7 @@
       };
       return { t: 'The water is black. Build a filter: ' + hints[next][0], s: 'Materials: ' + n + ' of 4  (talk to Orion if you want to know why)', target: M.mats[next].pos, name: hints[next][1] };
     }
+    if (K.Emergency && K.Emergency.active() && S.waterClean) return K.Emergency.objective();
     var vo = K.Villages && K.Villages.objective(); if (vo) return vo;
     var ro = K.Raids && S.raid && K.Raids.objective(); if (ro && S.waterClean && !(S.filterBroken && S.character !== 'zuri')) return ro;
     if (S.waterClean) {

@@ -16,6 +16,10 @@
     boiled:   { name: 'Boiled water', icon: '\u2668', desc: 'Safe to drink. Carry it to the homes that are waiting.' },
     shield:   { name: 'Salvage shield', icon: '\u25D0', desc: 'Zuri\u2019s shield from an old pod door. Hold BLOCK (Q, right mouse or the BLOCK button). A block just as the hit lands is a perfect block.' },
     staff:    { name: 'Ironwood staff', icon: '\u2503', desc: 'Bokang\u2019s gift. It makes your strike much stronger. Press F to swing.' },
+    p_heal:   { name: 'Healing potion', icon: '\u2665', drink: 'heal', desc: 'Orion\u2019s brew. Drink it to fill your HP.' },
+    p_swift:  { name: 'Swift tonic', icon: '\u27A4', drink: 'swift', desc: 'Orion\u2019s tonic. Drink it to run faster for a minute.' },
+    p_skin:   { name: 'Stone-skin draught', icon: '\u25C6', drink: 'skin', desc: 'Orion\u2019s draught. Drink it: hits hurt less (+3 DF) for a minute and a half.' },
+    p_ember:  { name: 'Ember salts', icon: '\u2739', desc: 'Pour them on the fire pit, or give them to Zuri, to feed the fire in an emergency.' },
     cloth:    { name: 'Cotton cloth', icon: '\u25A4', desc: 'Clean cloth. It catches what the layers miss.' }
   };
 
@@ -47,6 +51,7 @@
     [['cans', S.cans], ['wood', S.wood], ['boiled', S.boiled]].forEach(function (p) { if (p[1] > 0) out.push({ id: p[0], n: p[1], note: '' }); });
     if (S.shield) out.push({ id: 'shield', n: 1, note: '' });
     if (S.staff) out.push({ id: 'staff', n: 1, note: S.staffBound ? 'bound' : '' });
+    ['heal', 'swift', 'skin', 'ember'].forEach(function (k) { var c = K.Potions ? K.Potions.count(k) : 0; if (c > 0) out.push({ id: 'p_' + k, n: c, note: 'x' + c }); });
     ['charcoal', 'sand', 'gravel', 'cloth'].forEach(function (k) { if (S.inv[k] > 0) out.push({ id: k, n: S.inv[k], note: S.filterBuilt ? 'used' : '' }); });
     return out;
   };
@@ -63,14 +68,14 @@
     var box = el.invItems, list = Inv.countItems();
     box.innerHTML = '';
     var grid = document.createElement('div'); grid.className = 'slots';
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 16; i++) {
       var d = document.createElement('div'); d.className = 'slot';
       var it = list[i];
       if (it) {
         var def = ITEMS[it.id];
         d.classList.add('full');
         d.innerHTML = '<span class="ic">' + def.icon + '</span><span class="nm">' + def.name + '</span>' + (it.note ? '<span class="nt">' + it.note + '</span>' : '');
-        d.onclick = function (def2, it2, slot) { return function () { document.querySelectorAll('#inv .slot.sel').forEach(function (x) { x.classList.remove('sel'); }); slot.classList.add('sel'); el.invDesc.textContent = def2.name + ': ' + def2.desc + (it2.note ? ' (' + it2.note + ')' : '') + (USE[it2.id] ? '  ' + USE[it2.id] : ''); }; }(def, it, d);
+        d.onclick = function (def2, it2, slot) { return function () { document.querySelectorAll('#inv .slot.sel').forEach(function (x) { x.classList.remove('sel'); }); slot.classList.add('sel'); el.invDesc.textContent = def2.name + ': ' + def2.desc + (it2.note ? ' (' + it2.note + ')' : '') + (USE[it2.id] ? '  ' + USE[it2.id] : ''); var ob = document.getElementById('drinkBtn'); if (ob) ob.remove(); if (def2.drink) { var bt = document.createElement('button'); bt.id = 'drinkBtn'; bt.textContent = 'Drink'; bt.style.cssText = 'display:block;margin:8px auto 0;padding:8px 22px;font-size:15px;border-radius:8px;border:1px solid #c8b070;background:#3a2c1c;color:#f0e0b0'; bt.onclick = function () { if (K.Potions.drink(def2.drink)) drawItems(); }; el.invDesc.appendChild(bt); } }; }(def, it, d);
       }
       grid.appendChild(d);
     }
@@ -99,6 +104,7 @@
     { id: 'ruin', text: function () { return 'Visit the ruin to the east'; }, done: function () { return K.S.flags.ruin || K.Log.has('ruin_entered'); }, xp: 0 },
     { id: 'ridge', text: function () { return 'Climb to the ring of stones on the north ridge'; }, done: function () { return K.S.flags.ridge || K.Log.has('ridge_reached'); }, xp: 0 },
     { id: 'water6', text: function () { return 'Bring safe water to six homes (' + Math.min(6, K.Economy.servedCount()) + '/6)'; }, done: function () { return K.Economy.servedCount() >= 6; }, xp: 0 },
+    { id: 'water13', text: function () { return 'Bring safe water to all thirteen homes (' + Math.min(13, K.Economy.servedCount()) + '/13)'; }, done: function () { return K.Economy.servedCount() >= 13; }, xp: 0 },
     { id: 'lore5', text: function () { return 'Read five old-world ruins (' + Math.min(5, K.Economy.loreCount()) + '/5)'; }, done: function () { return K.Economy.loreCount() >= 5; }, xp: 70 },
     { id: 'wraith3', text: function () { return 'Drive off three dust wraiths (' + Math.min(3, K.S.kills || 0) + '/3)'; }, done: function () { return (K.S.kills || 0) >= 3; }, xp: 60 },
     { id: 'lv3', text: function () { return 'Reach level 3'; }, done: function () { return K.Stats.lv >= 3; }, xp: 100 },

@@ -149,6 +149,7 @@
   V.oldNpc = function (part) { return OLD[part]; };
   function oldNeeds(part) { var S = K.S; return S.returnDone && !V.hasClue(part) && !S.parts[part] && !(S.installed && S.installed[part]); }
   V.holdTalk = function (id) {
+    if (K.Emergency && K.Emergency.holdTalk(id)) return true;
     var i; for (var p in OLD) if (OLD[p][0] === id && oldNeeds(p)) return true;
     if (!VS().started) return false;
     for (i = 0; i < SITES.length; i++) if (SITES[i].res.indexOf(id) >= 0 && !st(SITES[i].id).given[id] && !st(SITES[i].id).done) return true;

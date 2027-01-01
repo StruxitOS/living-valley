@@ -7,7 +7,7 @@
 
   St.maxHP = function () { return 100 + 12 * (St.lv - 1); };
   St.maxEP = function () { return 60 + 6 * (St.lv - 1); };
-  St.df = function () { return 2 + (St.lv - 1) + (K.S && K.S.gear ? K.S.gear.df || 0 : 0); };
+  St.df = function () { return 2 + (St.lv - 1) + (K.S && K.S.gear ? K.S.gear.df || 0 : 0) + (K.Potions ? K.Potions.df() : 0); };
   St.need = function (lv) { return 90 + 60 * ((lv || St.lv) - 1); };
 
   // XP for story events. Each is paid once.

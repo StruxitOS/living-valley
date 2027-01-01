@@ -51,6 +51,6 @@
     pump(dt);
     var D = K.Wraiths.def;
     el.defBar.classList.toggle('show', !!D.active);
-    if (D.active) { el.defTxt.textContent = 'Filter ' + Math.round(S.filterHP) + '%  \u00B7  Enemies ' + K.Wraiths.defAlive(); el.defFill.style.width = K.clamp(S.filterHP, 0, 100) + '%'; }
+    if (D.active) { el.defTxt.textContent = 'Filter ' + Math.round(S.filterHP) + '%  \u00B7  Fire ' + Math.round(K.Emergency.fire()) + '%  \u00B7  Enemies ' + K.Wraiths.defAlive(); el.defFill.style.width = K.clamp(S.filterHP, 0, 100) + '%'; }
   };
 })(window.KESA);

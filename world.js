@@ -198,6 +198,8 @@
     K.flatHouse(46, 18, 5.6, 4.8, { household: 'the Mbeki home', mural: 'c', cloth: 'r' });
     K.podHome(36, -14, { household: 'the Molefe home' });
     K.podHome(30, 19, { household: 'the Tau home', yaw: 0.2 });
+    K.rondavel(-6, 29, 2.3, { household: 'the Zungu home', cloth: 'r' });
+    K.rondavel(-34, 28, 2.3, { household: 'the Mokoena home', dark: true, cloth: 't' });
     K.workshop(-22, -10);                 // Zuri
     K.clinicDome(13.5, -12.5);            // Orion
     K.forge(31, -9);                      // Bokang
